@@ -430,6 +430,68 @@ function copyText(text, fallbackSelect) {
   }
 }
 
+function showRulesModal() {
+  const sc = E.SCORING;
+  const modal = openModal(`
+    <div class="row between">
+      <h2 style="margin:0">How to Play &amp; Scoring</h2>
+      <button class="mini" data-modal="close" aria-label="Close">×</button>
+    </div>
+    <div class="rules-body">
+      <h3>Quick start</h3>
+      <ol class="rules-steps">
+        <li><b>Build your squad (Squad tab):</b> Pick <b>${SQUAD_SIZE} players</b> (${SQUAD_SLOTS.GK} GK, ${SQUAD_SLOTS.DEF} DEF, ${SQUAD_SLOTS.MID} MID, ${SQUAD_SLOTS.FWD} FWD) within <b>${money(BUDGET)}m</b>, max <b>${E.MAX_PER_CLUB}</b> from any J1 club. Edits are unlimited until you tap <b>Save squad</b>.</li>
+        <li><b>Set your XI &amp; Captains (Lineup tab):</b> Tap two players to swap them. Your starting XI needs <b>1 GK, 3–5 DEF, 2–5 MID, 1–3 FWD</b>. Assign a <b>Captain (C)</b> for 2× points and a <b>Vice-Captain (V)</b> as backup. Order your bench 1–4 with ▲▼.</li>
+        <li><b>Transfers each week:</b> After saving your squad, you get <b>1 free transfer</b> per gameweek. Each extra transfer costs <b>−${TRANSFER_HIT} pts</b>. Undoing a transfer in the same week refunds it.</li>
+        <li><b>Sync on Discord:</b> Before kickoff, tap <b>Share to Discord</b> and paste into your group chat. Copy friends' messages (containing <code>J1F1:...</code> codes) into <b>League → Import Discord team code(s)</b> to sync everyone without overwriting each other.</li>
+      </ol>
+
+      <h3>Scoring table</h3>
+      <table class="rules-table">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th class="num"><span class="pos pos-GK">GK</span></th>
+            <th class="num"><span class="pos pos-DEF">DEF</span></th>
+            <th class="num"><span class="pos pos-MID">MID</span></th>
+            <th class="num"><span class="pos pos-FWD">FWD</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Plays 1–59 mins</td><td class="num good">+${sc.played}</td><td class="num good">+${sc.played}</td><td class="num good">+${sc.played}</td><td class="num good">+${sc.played}</td></tr>
+          <tr><td>Plays 60+ mins</td><td class="num good">+${sc.played60}</td><td class="num good">+${sc.played60}</td><td class="num good">+${sc.played60}</td><td class="num good">+${sc.played60}</td></tr>
+          <tr><td>Goal scored</td><td class="num good">+${sc.goal.GK}</td><td class="num good">+${sc.goal.DEF}</td><td class="num good">+${sc.goal.MID}</td><td class="num good">+${sc.goal.FWD}</td></tr>
+          <tr><td>Assist</td><td class="num good">+${sc.assist}</td><td class="num good">+${sc.assist}</td><td class="num good">+${sc.assist}</td><td class="num good">+${sc.assist}</td></tr>
+          <tr><td>Clean sheet <span class="muted small">(60+ min)</span></td><td class="num good">+${sc.cleanSheet.GK}</td><td class="num good">+${sc.cleanSheet.DEF}</td><td class="num good">+${sc.cleanSheet.MID}</td><td class="num muted">–</td></tr>
+          <tr><td>Every ${sc.savesPerPoint} saves</td><td class="num good">+1</td><td class="num muted">–</td><td class="num muted">–</td><td class="num muted">–</td></tr>
+          <tr><td>Penalty saved</td><td class="num good">+${sc.penSaved}</td><td class="num good">+${sc.penSaved}</td><td class="num good">+${sc.penSaved}</td><td class="num good">+${sc.penSaved}</td></tr>
+          <tr><td>Yellow card</td><td class="num bad">${sc.yellow}</td><td class="num bad">${sc.yellow}</td><td class="num bad">${sc.yellow}</td><td class="num bad">${sc.yellow}</td></tr>
+          <tr><td>Red card / 2nd yellow</td><td class="num bad">${sc.red}</td><td class="num bad">${sc.red}</td><td class="num bad">${sc.red}</td><td class="num bad">${sc.red}</td></tr>
+          <tr><td>Own goal</td><td class="num bad">${sc.ownGoal}</td><td class="num bad">${sc.ownGoal}</td><td class="num bad">${sc.ownGoal}</td><td class="num bad">${sc.ownGoal}</td></tr>
+          <tr><td>Penalty missed</td><td class="num bad">${sc.penMissed}</td><td class="num bad">${sc.penMissed}</td><td class="num bad">${sc.penMissed}</td><td class="num bad">${sc.penMissed}</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Auto-subs, Captains &amp; Tips</h3>
+      <ul class="rules-steps">
+        <li><b>Auto-subs:</b> If a starter plays 0 minutes, your highest-ordered bench player who played comes on — as long as the formation stays legal (a GK only replaces a GK).</li>
+        <li><b>Captain &amp; Vice-Captain:</b> Your Captain scores <b>2×</b>. If your Captain plays 0 minutes, your Vice-Captain gets <b>2×</b> instead.</li>
+        <li><b>Clean sheets:</b> Awarded if a player plays 60+ minutes and their team concedes 0 goals while they are on the pitch.</li>
+        <li><b>Player stats:</b> Tap any player's name anywhere in the app to check their Form (last 3 GWs), Total Points, ownership %, and next 5 fixtures.</li>
+      </ul>
+    </div>
+    <div class="row end">
+      <button class="primary" data-modal="close">Got it</button>
+    </div>
+  `);
+  modal.querySelector('.modal-box')?.classList.add('rules-box');
+  modal.onclick = e => {
+    const b = e.target.closest('[data-modal]');
+    if (!b && e.target !== modal) return;
+    closeModal();
+  };
+}
+
 function showPlayerModal(id) {
   const p = player(id);
   const st = pStats(id);
@@ -663,7 +725,10 @@ function welcomeView() {
       <button class="primary">Start</button>
     </form>
     ${trackedGws ? `<p class="muted small">Loaded official J1 stats from ${trackedGws} recent round(s) to power player Form &amp; Total Points.</p>` : ''}
-    <p class="muted small">Already have a friend's Discord team code? Go to the <b>League</b> tab to paste it.</p>
+    <div class="row wrap" style="margin-top:10px">
+      <button type="button" data-action="rules">Rules &amp; scoring guide</button>
+      <button type="button" data-tab="league">Paste friend's Discord code</button>
+    </div>
   </section>`;
 }
 
@@ -865,6 +930,7 @@ function resultsView(m) {
     <div class="row wrap" style="margin-bottom:8px">
       <button type="button" class="primary" data-action="sync-published">Sync official stats</button>
       ${gw ? `<button type="button" data-action="discord-recap" data-gw="${gw}">Copy Discord GW${gw} recap</button>` : ''}
+      <button type="button" data-action="rules">Scoring rules</button>
     </div>
     <details class="manual-import">
       <summary class="small muted">Manual CSV import / template</summary>
@@ -976,6 +1042,9 @@ function onClick(e) {
   if (locked && editing.includes(el.dataset.action)) return toast('Locked – results are in for this gameweek');
 
   switch (el.dataset.action) {
+    case 'rules':
+      showRulesModal();
+      return;
     case 'player-info':
       showPlayerModal(id);
       return;

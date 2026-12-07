@@ -461,3 +461,42 @@ button.danger-fill { background: var(--bad); color: #fff; border-color: var(--ba
 .modal-scroll { max-height: 220px; overflow-y: auto; border-top: 1px solid var(--line); }
 .manual-import summary { cursor: pointer; user-select: none; padding: 4px 0; }
 
+/* Top bar rules button & rules guide modal */
+.top-help {
+  min-height: 30px;
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .3);
+  color: #fff;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.top-help:hover { background: rgba(255, 255, 255, .24); }
+.modal-box.rules-box {
+  max-width: 520px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+.rules-body {
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.rules-body h3 { margin: 14px 0 6px; font-size: 14px; }
+.rules-body h3:first-child { margin-top: 0; }
+.rules-steps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.rules-steps li + li { margin-top: 6px; }
+.rules-table { font-size: 13px; }
+.rules-table th, .rules-table td { padding: 6px 4px; }
+.rules-table th.num, .rules-table td.num { text-align: center; width: 46px; }
+.rules-table .good { color: var(--good); }
+.rules-table .bad { color: var(--bad); }
+
+

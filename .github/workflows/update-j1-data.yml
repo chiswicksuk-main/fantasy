@@ -1,0 +1,58 @@
+name: Update J1 Fixtures & Match Stats
+
+on:
+  schedule:
+    # Run Sunday and Monday evenings JST (13:00 UTC = 22:00 JST) after J1 matchweeks
+    - cron: "0 13 * * 0,1"
+  workflow_dispatch:
+    inputs:
+      gw:
+        description: "Specific gameweek number to fetch (leave blank for --latest)"
+        required: false
+        default: ""
+      sync_roster:
+        description: "Also sync official J1 club rosters (tools/roster.csv)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sync official J1 club rosters (optional)
+        if: ${{ inputs.sync_roster }}
+        run: node tools/sync-roster.mjs
+
+      - name: Sync J1 2026/27 fixtures and results
+        run: node tools/sync-fixtures.mjs
+
+      - name: Fetch J1 matchweek player stats
+        run: |
+          if [ -n "${{ inputs.gw }}" ]; then
+            node tools/fetch-gw-stats.mjs "${{ inputs.gw }}"
+          else
+            node tools/fetch-gw-stats.mjs --latest
+          fi
+
+      - name: Run engine tests
+        run: node --test tests/*.test.mjs
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ tools/roster.csv
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update J1 fixtures and matchweek stats"
+            git push
+          fi

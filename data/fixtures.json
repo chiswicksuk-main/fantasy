@@ -1,7 +1,7 @@
 {
  "season": "2026/27",
- "currentGameweek": 20,
- "updatedAt": "2026-12-15T10:33:40.544Z",
+ "currentGameweek": 21,
+ "updatedAt": "2026-12-20T17:36:31.663Z",
  "source": "https://data.j-league.or.jp/SFMS01/",
  "gameweeks": [
   {"gw": 1, "deadline": "2026-08-07T19:26+09:00", "matches": [
@@ -192,8 +192,8 @@
     {"home":"FCT","away":"HIR","kickoff":"2026-11-25T19:03+09:00","status":"played","homeScore":2,"awayScore":2,"matchCardId":"34668"},
     {"home":"MIT","away":"VER","kickoff":"2026-11-25T19:03+09:00","status":"played","homeScore":1,"awayScore":0,"matchCardId":"34666"},
     {"home":"URA","away":"CER","kickoff":"2026-11-25T19:33+09:00","status":"played","homeScore":2,"awayScore":2,"matchCardId":"34672"},
-    {"home":"KAS","away":"MAC","kickoff":"2026-12-16T19:00+09:00","status":"scheduled"},
-    {"home":"GAM","away":"KSW","kickoff":"2026-12-16T19:00+09:00","status":"scheduled"},
+    {"home":"GAM","away":"KSW","kickoff":"2026-12-16T19:03+09:00","status":"played","homeScore":1,"awayScore":0,"matchCardId":"34674"},
+    {"home":"KAS","away":"MAC","kickoff":"2026-12-16T19:03+09:00","status":"played","homeScore":1,"awayScore":0,"matchCardId":"34673"},
     {"home":"KYO","away":"KOB","kickoff":"2027-04-14T19:00+09:00","status":"scheduled"}
   ]},
   {"gw": 17, "deadline": "2026-11-28T14:03+09:00", "matches": [
@@ -232,17 +232,17 @@
     {"home":"URA","away":"KAW","kickoff":"2026-12-13T15:03+09:00","status":"played","homeScore":0,"awayScore":3,"matchCardId":"34703"},
     {"home":"FUK","away":"FCT","kickoff":"2026-12-13T15:04+09:00","status":"played","homeScore":1,"awayScore":3,"matchCardId":"34705"}
   ]},
-  {"gw": 20, "deadline": "2026-12-19T13:00+09:00", "matches": [
-    {"home":"CHI","away":"CER","kickoff":"2026-12-19T13:00+09:00","status":"scheduled"},
-    {"home":"KYO","away":"OKA","kickoff":"2026-12-19T13:00+09:00","status":"scheduled"},
-    {"home":"MIT","away":"FCT","kickoff":"2026-12-19T14:00+09:00","status":"scheduled"},
-    {"home":"NAG","away":"HIR","kickoff":"2026-12-19T14:00+09:00","status":"scheduled"},
-    {"home":"FUK","away":"SHI","kickoff":"2026-12-19T14:30+09:00","status":"scheduled"},
-    {"home":"NGS","away":"URA","kickoff":"2026-12-19T14:30+09:00","status":"scheduled"},
-    {"home":"KAS","away":"VER","kickoff":"2026-12-19T15:00+09:00","status":"scheduled"},
-    {"home":"KOB","away":"YFM","kickoff":"2026-12-19T15:00+09:00","status":"scheduled"},
-    {"home":"KAW","away":"KSW","kickoff":"2026-12-19T16:00+09:00","status":"scheduled"},
-    {"home":"GAM","away":"MAC","kickoff":"2026-12-19T16:00+09:00","status":"scheduled"}
+  {"gw": 20, "deadline": "2026-12-19T13:03+09:00", "matches": [
+    {"home":"CHI","away":"CER","kickoff":"2026-12-19T13:03+09:00","status":"played","homeScore":1,"awayScore":0,"matchCardId":"34706"},
+    {"home":"KYO","away":"OKA","kickoff":"2026-12-19T13:03+09:00","status":"played","homeScore":5,"awayScore":1,"matchCardId":"34715"},
+    {"home":"NAG","away":"HIR","kickoff":"2026-12-19T14:03+09:00","status":"played","homeScore":0,"awayScore":4,"matchCardId":"34707"},
+    {"home":"MIT","away":"FCT","kickoff":"2026-12-19T14:05+09:00","status":"played","homeScore":0,"awayScore":0,"matchCardId":"34708"},
+    {"home":"FUK","away":"SHI","kickoff":"2026-12-19T14:33+09:00","status":"played","homeScore":1,"awayScore":1,"matchCardId":"34709"},
+    {"home":"NGS","away":"URA","kickoff":"2026-12-19T14:33+09:00","status":"played","homeScore":1,"awayScore":1,"matchCardId":"34710"},
+    {"home":"KAS","away":"VER","kickoff":"2026-12-19T15:03+09:00","status":"played","homeScore":2,"awayScore":1,"matchCardId":"34711"},
+    {"home":"KOB","away":"YFM","kickoff":"2026-12-19T15:03+09:00","status":"played","homeScore":2,"awayScore":1,"matchCardId":"34712"},
+    {"home":"KAW","away":"KSW","kickoff":"2026-12-19T16:03+09:00","status":"played","homeScore":4,"awayScore":0,"matchCardId":"34713"},
+    {"home":"GAM","away":"MAC","kickoff":"2026-12-19T16:03+09:00","status":"played","homeScore":1,"awayScore":0,"matchCardId":"34714"}
   ]},
   {"gw": 21, "deadline": "2027-02-13T13:00+09:00", "matches": [
     {"home":"KAS","away":"MIT","kickoff":"2027-02-13T13:00+09:00","status":"scheduled"},

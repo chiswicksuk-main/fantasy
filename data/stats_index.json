@@ -1,17 +1,18 @@
 {
   "season": "2026/27",
-  "updatedAt": "2026-12-15T10:33:57.662Z",
+  "updatedAt": "2026-12-20T17:36:54.498Z",
   "availableGws": [
     16,
     17,
     18,
-    19
+    19,
+    20
   ],
   "gwMeta": {
     "16": {
-      "played": 7,
+      "played": 9,
       "total": 10,
-      "players": 225
+      "players": 286
     },
     "17": {
       "played": 10,
@@ -24,6 +25,11 @@
       "players": 313
     },
     "19": {
+      "played": 10,
+      "total": 10,
+      "players": 313
+    },
+    "20": {
       "played": 10,
       "total": 10,
       "players": 313

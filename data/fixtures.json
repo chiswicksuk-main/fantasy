@@ -1,7 +1,7 @@
 {
  "season": "2026/27",
  "currentGameweek": 21,
- "updatedAt": "2026-12-20T17:36:31.663Z",
+ "updatedAt": "2026-12-21T21:26:19.548Z",
  "source": "https://data.j-league.or.jp/SFMS01/",
  "gameweeks": [
   {"gw": 1, "deadline": "2026-08-07T19:26+09:00", "matches": [
@@ -253,8 +253,8 @@
     {"home":"NGS","away":"FUK","kickoff":"2027-02-13T14:00+09:00","status":"scheduled"},
     {"home":"KOB","away":"KAW","kickoff":"2027-02-13T15:00+09:00","status":"scheduled"},
     {"home":"KSW","away":"SHI","kickoff":"2027-02-13T16:00+09:00","status":"scheduled"},
-    {"home":"MAC","away":"CHI","kickoff":"2027-02-13T16:00+09:00","status":"scheduled"},
-    {"home":"VER","away":"URA","kickoff":"2027-02-14T14:00+09:00","status":"scheduled"}
+    {"home":"VER","away":"URA","kickoff":"2027-02-14T14:00+09:00","status":"scheduled"},
+    {"home":"MAC","away":"CHI","kickoff":"2027-02-14T16:00+09:00","status":"scheduled"}
   ]},
   {"gw": 22, "deadline": "2027-02-20T12:55+09:00", "matches": [
     {"home":"OKA","away":"GAM","kickoff":"2027-02-20T12:55+09:00","status":"scheduled"},
@@ -305,12 +305,12 @@
     {"home":"HIR","away":"FUK","kickoff":"2027-03-10T19:00+09:00","status":"scheduled"}
   ]},
   {"gw": 26, "deadline": "2027-03-13T14:00+09:00", "matches": [
-    {"home":"MAC","away":"NAG","kickoff":"2027-03-13T14:00+09:00","status":"scheduled"},
     {"home":"KYO","away":"KAW","kickoff":"2027-03-13T14:00+09:00","status":"scheduled"},
     {"home":"VER","away":"MIT","kickoff":"2027-03-13T15:00+09:00","status":"scheduled"},
     {"home":"KSW","away":"OKA","kickoff":"2027-03-13T16:00+09:00","status":"scheduled"},
     {"home":"CHI","away":"URA","kickoff":"2027-03-14T14:00+09:00","status":"scheduled"},
     {"home":"FCT","away":"CER","kickoff":"2027-03-14T14:00+09:00","status":"scheduled"},
+    {"home":"MAC","away":"NAG","kickoff":"2027-03-14T14:00+09:00","status":"scheduled"},
     {"home":"YFM","away":"FUK","kickoff":"2027-03-14T14:00+09:00","status":"scheduled"},
     {"home":"KAS","away":"HIR","kickoff":"2027-04-07T19:00+09:00","status":"scheduled"},
     {"home":"GAM","away":"NGS","kickoff":"2027-04-07T19:00+09:00","status":"scheduled"},
@@ -320,12 +320,12 @@
     {"home":"KAW","away":"FCT","kickoff":"2027-03-20T14:00+09:00","status":"scheduled"},
     {"home":"YFM","away":"URA","kickoff":"2027-03-20T14:00+09:00","status":"scheduled"},
     {"home":"HIR","away":"GAM","kickoff":"2027-03-20T14:00+09:00","status":"scheduled"},
-    {"home":"MAC","away":"MIT","kickoff":"2027-03-20T14:00+09:00","status":"scheduled"},
     {"home":"FUK","away":"CHI","kickoff":"2027-03-20T14:30+09:00","status":"scheduled"},
     {"home":"CER","away":"KYO","kickoff":"2027-03-20T15:00+09:00","status":"scheduled"},
     {"home":"NGS","away":"OKA","kickoff":"2027-03-20T15:00+09:00","status":"scheduled"},
     {"home":"KSW","away":"VER","kickoff":"2027-03-20T16:00+09:00","status":"scheduled"},
     {"home":"NAG","away":"KOB","kickoff":"2027-03-20T16:00+09:00","status":"scheduled"},
+    {"home":"MAC","away":"MIT","kickoff":"2027-03-21T16:00+09:00","status":"scheduled"},
     {"home":"SHI","away":"KAS","kickoff":"2027-03-21T18:00+09:00","status":"scheduled"}
   ]},
   {"gw": 28, "deadline": "2027-04-02T19:00+09:00", "matches": [
@@ -347,10 +347,10 @@
     {"home":"VER","away":"GAM","kickoff":"2027-04-10T15:00+09:00","status":"scheduled"},
     {"home":"KAW","away":"NGS","kickoff":"2027-04-10T15:00+09:00","status":"scheduled"},
     {"home":"CHI","away":"KYO","kickoff":"2027-04-10T16:00+09:00","status":"scheduled"},
-    {"home":"MAC","away":"KOB","kickoff":"2027-04-10T16:00+09:00","status":"scheduled"},
     {"home":"URA","away":"KSW","kickoff":"2027-04-11T14:00+09:00","status":"scheduled"},
     {"home":"SHI","away":"MIT","kickoff":"2027-04-11T14:00+09:00","status":"scheduled"},
-    {"home":"FCT","away":"OKA","kickoff":"2027-04-11T15:00+09:00","status":"scheduled"}
+    {"home":"FCT","away":"OKA","kickoff":"2027-04-11T15:00+09:00","status":"scheduled"},
+    {"home":"MAC","away":"KOB","kickoff":"2027-04-11T16:00+09:00","status":"scheduled"}
   ]},
   {"gw": 30, "deadline": "2027-04-16T19:00+09:00", "matches": [
     {"home":"HIR","away":"FCT","kickoff":"2027-04-16T19:00+09:00","status":"scheduled"},

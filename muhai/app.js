@@ -149,7 +149,7 @@ function result() {
     ${!all && last ? `<div class="now">${shirt(last.id)}<span><b>${esc(last.opp)}</b> (${last.home ? 'H' : 'A'})<br><span class="small">${last.home ? 'At home' : `${LOOK[last.id][4]}, ${LOOK[last.id][5]}`}</span></span><span class="big">${last.f}-${last.g}</span></div>` : ''}
     <div class="grid">${s.games.map((m, i) => (i < k ? `<div class="g ${m.res}" title="MW${m.mw} ${esc(m.opp)} (${m.home ? 'H' : 'A'})">${m.f}-${m.g}</div>` : '<div class="g"></div>')).join('')}</div>
     <p class="key"><span><i style="background:var(--yel)"></i>Won</span><span><i style="background:#fff"></i>Drawn</span><span><i style="background:var(--red)"></i>Lost</span></p>
-    <div class="acts">${all ? `<button class="go" data-a="share">Copy result for Discord</button>${ui.mode === 'free' ? '<button class="alt" data-a="again">Play again</button>' : ''}<button class="alt" data-a="home">Back to draws</button>` : '<button class="alt" data-a="jump">Skip to the end</button>'}</div>${ui.out}
+    <div class="acts">${all ? `<button class="go" data-a="share">Copy result for Discord</button><button class="alt" data-a="lineup">Copy lineup for Discord</button>${ui.mode === 'free' ? '<button class="alt" data-a="again">Play again</button>' : ''}<button class="alt" data-a="home">Back to draws</button>` : '<button class="alt" data-a="jump">Skip to the end</button>'}</div>${ui.out}
     <div style="margin-top:22px">${map(DATA.clubs, r.club, g, ui.dot)}<p id="dot">${dotInfo(g)}</p></div></section>
     <section class="stack">${all ? `<div class="panel"><h3>${first ? `First defeat: MW${first.mw}` : 'Nobody beat you'}</h3>${first ? `<p>${esc(first.opp)} (${first.home ? 'H' : 'A'}), ${first.f}-${first.g}</p>` : ''}<ul class="facts">${s.scorers.map(([n, x]) => `<li><b>${esc(n)}</b><span>${x} goals</span></li>`).join('')}<li><b>Clean sheets</b><span>${clean}</span></li><li><b>Goals for and against</b><span>${s.gf}-${s.ga}</span></li></ul></div>
       <div class="panel"><h3>Lucky or good?</h3><p style="margin-top:6px">We played this XI’s season ${ui.rep.n} more times. It averages <b>${ui.rep.pts} points</b> and goes unbeaten <b>${ui.rep.unbeaten < 1 ? 'less than 1' : Math.round(ui.rep.unbeaten)}%</b> of the time. You got ${s.pts}${s.pts > ui.rep.pts + 3 ? ', so the football gods were kind' : s.pts < ui.rep.pts - 3 ? ', so you were robbed' : ', about right'}.</p></div>` : ''}
@@ -189,6 +189,18 @@ const newSeed = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b =>
 const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } };
 const sure = k => { if (ui.confirm === k) { ui.confirm = ''; return true; } ui.confirm = k; draw(); return false; };
 
+// The names sit behind a spoiler on the daily draws, because everyone gets the same capsules.
+function lineupText() {
+  const r = ui.run, hide = ui.mode === 'day' ? '||' : '', link = Game.links(r.xi);
+  const rows = [['FWD', '🔴'], ['MID', '🟡'], ['DEF', '🔵'], ['GK', '🟠']].map(([q, dot]) => `${dot} **${q}** ${r.xi.filter(p => p.q === q).map(p => `${p.n} (${p.r})`).join(', ')}`);
+  if (link.bonus) rows.push(`🔗 Club links +${link.bonus}: ${link.groups.map(g => `${clubName(g[0].k)} ×${g.length}`).join(', ')}`);
+  return [`無敗 **MUHAI lineup** · ${label()} · ${r.shape}`, `${clubName(r.club)}: ${r.s.w}W ${r.s.d}D ${r.s.l}L · **${r.s.pts} pts**`, hide + rows.join('\n') + hide].join('\n');
+}
+async function copyOut(t, rows) {
+  const ok = await copy(t);
+  ui.out = `<p style="margin-top:12px">${ok ? 'Copied. Paste it into Discord.' : 'Select this and copy it:'}</p><textarea id="out" rows="${rows}" readonly aria-label="Text for Discord">${esc(t)}</textarea>`;
+  draw(); if (!ok) $('#out').select();
+}
 const on = {
   home: goHome,
   draw: async b => { const d = ui.me.draws[b.dataset.n - 1]; show(await api('start', { n: d.n, shape: S.shape, blind: S.blind }), 'day'); },
@@ -198,11 +210,8 @@ const on = {
   jump: () => { ui.shown = 38; draw(true); },
   resume: () => show(freeView(), 'free'),
   again: () => startFree(ui.run.club, newSeed()),
-  share: async () => {
-    const r = ui.run, t = Game.share(r.s, r.club, label(), r.table.findIndex(x => x.id === r.club) + 1), ok = await copy(t);
-    ui.out = `<p style="margin-top:12px">${ok ? 'Copied. Paste it into Discord.' : 'Select this and copy it:'}</p><textarea id="out" rows="7" readonly aria-label="Result text">${esc(t)}</textarea>`;
-    draw(); if (!ok) $('#out').select();
-  },
+  share: () => { const r = ui.run; return copyOut(Game.share(r.s, r.club, label(), r.table.findIndex(x => x.id === r.club) + 1), 7); },
+  lineup: () => copyOut(lineupText(), 9),
   span: b => { ui.span = b.dataset.k; return loadBoard(); },
   dot: b => { ui.dot = b.dataset.id; app.querySelectorAll('.dot').forEach(d => d.classList.toggle('sel', d === b)); $('#dot').innerHTML = dotInfo(ui.page === 'run' ? ui.run.s.games.slice(0, ui.shown) : null); },
   forget: async () => { if (!sure('forget')) return; await api('forget'); await on.signout(); toast('Deleted'); },

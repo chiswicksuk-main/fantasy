@@ -4,7 +4,7 @@ import { DATA } from './data.js';
 export const Game = (() => {
   const POS = ['GK', 'DEF', 'MID', 'FWD'];
   const SHAPES = { '4-3-3': [1, 4, 3, 3], '4-4-2': [1, 4, 4, 2], '3-4-3': [1, 3, 4, 3], '3-5-2': [1, 3, 5, 2], '4-5-1': [1, 4, 5, 1], '5-3-2': [1, 5, 3, 2], '4-2-4': [1, 4, 2, 4], '5-4-1': [1, 5, 4, 1] };
-  const REROLLS = 2;
+  const REROLLS = { 1: 3, 2: 2 }; // by rules version
 
   function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; }
   function rng(seed) {
@@ -14,7 +14,7 @@ export const Game = (() => {
   const club = id => DATA.clubs.find(c => c.id === id);
 
   // Draw number i for a seed. Draw 0 is always your own club; most later ones are current squads, the rest Best XIs.
-  // `v` is the rules version a run started on. Version 2 (23 Dec 2026) has more ordinary squads, so it's harder.
+  // `v` is the rules version a run started on. Version 2 has more ordinary squads, so it's harder.
   const SQUADS = { 1: 0.45, 2: 0.7 };
   function draw(seed, i, clubId, v = 1) {
     const cap = c => ({ kind: 'club', title: c.name, sub: '2026/27 squad', players: c.p });

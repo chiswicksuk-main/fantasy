@@ -46,7 +46,7 @@ const DATA = {
 const Game = (() => {
   const POS = ['GK', 'DEF', 'MID', 'FWD'];
   const SHAPES = { '4-3-3': [1, 4, 3, 3], '4-4-2': [1, 4, 4, 2], '3-4-3': [1, 3, 4, 3], '3-5-2': [1, 3, 5, 2], '4-5-1': [1, 4, 5, 1], '5-3-2': [1, 5, 3, 2], '4-2-4': [1, 4, 2, 4], '5-4-1': [1, 5, 4, 1] };
-  const REROLLS = 2;
+  const REROLLS = { 1: 3, 2: 2 }; // by rules version
 
   function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; }
   function rng(seed) {
@@ -56,7 +56,7 @@ const Game = (() => {
   const club = id => DATA.clubs.find(c => c.id === id);
 
   // Draw number i for a seed. Draw 0 is always your own club; most later ones are current squads, the rest Best XIs.
-  // `v` is the rules version a run started on. Version 2 (23 Dec 2026) has more ordinary squads, so it's harder.
+  // `v` is the rules version a run started on. Version 2 has more ordinary squads, so it's harder.
   const SQUADS = { 1: 0.45, 2: 0.7 };
   function draw(seed, i, clubId, v = 1) {
     const cap = c => ({ kind: 'club', title: c.name, sub: '2026/27 squad', players: c.p });
@@ -182,7 +182,9 @@ const dayOf = (now = Date.now()) => new Date(now).toLocaleDateString('en-CA', { 
 const shift = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const monday = day => shift(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
 
-const newRun = (seed, club, o = {}) => ({ seed, club, shape: Object.hasOwn(Game.SHAPES, o.shape) ? o.shape : '4-3-3', blind: !!o.blind, i: 0, rr: Game.REROLLS, xi: [], open: false, done: false, v: 2, luck: o.luck || '' });
+// Harder draws start with the 25 December draws, which open at 3pm UK on the 24th.
+const rulesFor = day => (day >= '2026-12-25' ? 2 : 1);
+const newRun = (seed, club, o = {}, v = rulesFor(dayOf())) => ({ seed, club, shape: Object.hasOwn(Game.SHAPES, o.shape) ? o.shape : '4-3-3', blind: !!o.blind, i: 0, rr: Game.REROLLS[v], xi: [], open: false, done: false, v, luck: o.luck || '' });
 
 function act(run, what, i) {
   const r = structuredClone(run);
@@ -256,7 +258,7 @@ async function handle(store, user, action, a = {}, now = Date.now()) {
       if (old) return view(old.state, a.n);
       need(runs.every(x => x.done), 'Finish the season you started first');
       const d = await deal(a.n);
-      return view((await store.create(user.id, day, a.n, newRun(d.seed, d.club, { shape: a.shape, blind: a.blind, luck: user.id }))).state, a.n);
+      return view((await store.create(user.id, day, a.n, newRun(d.seed, d.club, { shape: a.shape, blind: a.blind, luck: user.id }, rulesFor(day)))).state, a.n);
     }
     case 'spin': case 'skip': case 'pick': {
       const run = (await store.runs(user.id, day)).find(x => x.n === a.n);

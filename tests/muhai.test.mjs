@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DATA } from '../muhai/data.js';
 import { Game } from '../muhai/engine.js';
-import { act, newRun, view, handle, sqlStore, monday, dayOf, Oops } from '../muhai/core.js';
+import { act, newRun, rulesFor, view, handle, sqlStore, monday, dayOf, Oops } from '../muhai/core.js';
 
 const seeds = Array.from({ length: 60 }, (_, i) => 's' + i);
 function finish(run) {
@@ -30,7 +30,7 @@ test('every formation can be completed, with a full 20-club table', () => {
 });
 
 test('cheating moves are refused and nothing leaks', () => {
-  let r = newRun('secret-seed', 'KAS', { blind: true });
+  let r = newRun('secret-seed', 'KAS', { blind: true }, 2);
   assert.throws(() => act(r, 'pick', 0), Oops);
   r = act(r, 'spin');
   assert.throws(() => act(r, 'skip'), Oops);
@@ -46,12 +46,15 @@ test('cheating moves are refused and nothing leaks', () => {
 });
 
 test('runs started on the old rules keep their capsules and skips', () => {
-  const { v, ...old } = { ...newRun('mid-run', 'KAS'), rr: 3 };
+  const { v, ...old } = { ...newRun('mid-run', 'KAS', {}, 2), rr: 3 };
   let r = act(act(old, 'spin'), 'pick', 0);
   r = act(r, 'spin');
   assert.equal(view(r, 1).cap.title, Game.draw('mid-run', 1, 'KAS', 1).title);
   assert.equal(r.rr, 3); assert.equal(v, 2);
   const share = v => { let n = 0; for (let i = 0; i < 400; i++) n += Game.draw('x' + i, 1, 'KAS', v).kind === 'club'; return n / 400; };
+  assert.equal(rulesFor(dayOf(Date.parse('2026-12-24T14:59:59Z'))), 1);
+  assert.equal(rulesFor(dayOf(Date.parse('2026-12-24T15:00:00Z'))), 2);
+  assert.equal(newRun('x', 'KAS', {}, 1).rr, 3);
   assert.ok(share(1) < 0.55 && share(2) > 0.6);
 });
 
@@ -94,6 +97,7 @@ test('competition on Postgres', { skip: !process.env.MUHAI_PG }, async () => {
   await assert.rejects(handle(st, a, 'start', { n: 4 }, mon), Oops);
   const two = await Promise.allSettled([handle(st, a, 'spin', { n: 1 }, mon), handle(st, a, 'spin', { n: 1 }, mon)]);
   assert.equal(two.filter(x => x.status === 'fulfilled').length, 1, 'double tap makes one move');
+  assert.equal((await st.runs(a.id, '2026-12-28'))[0].state.v, 2);
   const day1 = []; for (const n of [1, 2, 3]) day1.push(await play(a, n, mon));
   assert.equal((await play(a, 1, mon)).s.pts, day1[0].s.pts, 'no replaying a finished draw');
   const other = await play(b, 1, mon);

@@ -14,7 +14,9 @@ export const dayOf = (now = Date.now()) => new Date(now).toLocaleDateString('en-
 const shift = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 export const monday = day => shift(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
 
-export const newRun = (seed, club, o = {}) => ({ seed, club, shape: Object.hasOwn(Game.SHAPES, o.shape) ? o.shape : '4-3-3', blind: !!o.blind, i: 0, rr: Game.REROLLS, xi: [], open: false, done: false, v: 2, luck: o.luck || '' });
+// Harder draws start with the 25 December draws, which open at 3pm UK on the 24th.
+export const rulesFor = day => (day >= '2026-12-25' ? 2 : 1);
+export const newRun = (seed, club, o = {}, v = rulesFor(dayOf())) => ({ seed, club, shape: Object.hasOwn(Game.SHAPES, o.shape) ? o.shape : '4-3-3', blind: !!o.blind, i: 0, rr: Game.REROLLS[v], xi: [], open: false, done: false, v, luck: o.luck || '' });
 
 export function act(run, what, i) {
   const r = structuredClone(run);
@@ -88,7 +90,7 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
       if (old) return view(old.state, a.n);
       need(runs.every(x => x.done), 'Finish the season you started first');
       const d = await deal(a.n);
-      return view((await store.create(user.id, day, a.n, newRun(d.seed, d.club, { shape: a.shape, blind: a.blind, luck: user.id }))).state, a.n);
+      return view((await store.create(user.id, day, a.n, newRun(d.seed, d.club, { shape: a.shape, blind: a.blind, luck: user.id }, rulesFor(day)))).state, a.n);
     }
     case 'spin': case 'skip': case 'pick': {
       const run = (await store.runs(user.id, day)).find(x => x.n === a.n);

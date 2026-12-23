@@ -77,7 +77,7 @@ const label = () => (ui.mode === 'free' ? `Draw ${ui.run.code}` : `${niceDay(ui.
 // ---------- pages ----------
 function season() {
   const d = ui.me.day;
-  if (d < RULES.start) return `The competition starts on ${niceDay(RULES.start)}. Until then it’s a warm-up, and nothing counts.`;
+  if (d < RULES.start) return `The competition starts on ${niceDay(RULES.start)}. Until then it’s a beta: scores go on a test table, and everyone starts from zero on the day.`;
   if (d > RULES.end) return 'The winter competition has finished. J1 is back!';
   return `Week ${Math.floor((Date.parse(monday(d)) - Date.parse(RULES.start)) / 6048e5) + 1} of 7. Ends ${niceDay(RULES.end)}, the day before J1 restarts.`;
 }
@@ -85,10 +85,11 @@ function ticket(d) {
   const cta = { new: 'Play', open: 'Carry on', done: 'See it again' }[d.status];
   return `<button class="ticket" data-a="draw" data-n="${d.n}" style="--c:${LOOK[d.club][0]}"><span class="stub">${shirt(d.club)}</span><span class="in"><span><span class="small">Draw ${d.n}</span><b>${esc(clubName(d.club))}</b><span class="small">${d.status === 'done' ? `${d.w}W ${d.d}D ${d.l}L, <strong>${d.pts} pts</strong>, ${Game.ord(d.pos)}` : LOOK[d.club][3]}</span></span><span class="cta ${d.status === 'done' ? 'done' : ''}">${cta}</span></span></button>`;
 }
+const beta = () => ui.me.day < RULES.start;
 function board() {
-  const spans = [['all', 'Overall'], ['week', 'This week'], ['today', 'Today']], rows = ui.rows;
+  const spans = [['all', beta() ? 'Beta' : 'Overall'], ['week', 'This week'], ['today', 'Today']], rows = ui.rows;
   return `<div class="panel"><div class="tabs">${spans.map(([k, t]) => `<button data-a="span" data-k="${k}" class="${ui.span === k ? 'on' : ''}" aria-pressed="${ui.span === k}">${t}</button>`).join('')}</div>
-    ${!rows ? '<p>Loading the table…</p>' : rows.length ? `<table><thead><tr><th>#</th><th>Player</th><th class="n">Played</th><th class="n">Avg</th><th class="n opt">Unbeaten</th><th class="n">Pts</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n">${r.played}</td><td class="n">${(r.pts / r.played).toFixed(1)}</td><td class="n opt">${r.unbeaten}</td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>` : `<p>${ui.span === 'all' && ui.me.day < RULES.start ? `The table opens on ${niceDay(RULES.start)}.` : 'Nobody has finished a season yet. Be first.'}</p>`}
+    ${!rows ? '<p>Loading the table…</p>' : rows.length ? `<table><thead><tr><th>#</th><th>Player</th><th class="n">Played</th><th class="n">Avg</th><th class="n opt">Unbeaten</th><th class="n">Pts</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n">${r.played}</td><td class="n">${(r.pts / r.played).toFixed(1)}</td><td class="n opt">${r.unbeaten}</td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>` : '<p>Nobody has finished a season yet. Be first.</p>'}
     ${CONFIG.demo ? '<p class="small" style="margin-top:10px">Preview: the other players here are made up.</p>' : ''}</div>`;
 }
 const members = () => online || CONFIG.demo;
@@ -96,7 +97,7 @@ function competition() {
   if (!signedIn()) return members() ? `<section class="band deep"><div class="wrap comp"><div><h2>Patrons only</h2><p style="margin:12px 0 18px;max-width:34em">Sign in with Discord to play. You get three draws a day, and every point you win adds to your total on the leaderboard. ${season()}</p><button class="go" data-a="signin">Sign in with Discord</button><p class="small" style="margin-top:10px">We keep your Discord name, email and picture link for sign-in, plus your results. Only your name and scores show on the leaderboard. You can delete everything from this page.</p></div></div></section>` : '';
   const t = ui.me.total;
   return `<section class="band deep"><div class="wrap"><div class="head"><h2>Leaderboard</h2><p>${season()}</p></div>
-    <div class="comp">${board()}<div class="side"><div class="panel"><p class="small">Your total</p><p class="total">${t ? t.pts : 0}<span> pts</span></p><p>${t ? `${Game.ord(t.place)} after ${t.played} season${t.played === 1 ? '' : 's'}` : ui.me.day < RULES.start ? `Starts counting on ${niceDay(RULES.start)}` : 'Finish a season to get on the board'}</p></div>
+    <div class="comp">${board()}<div class="side"><div class="panel"><p class="small">${beta() ? 'Your beta total' : 'Your total'}</p><p class="total">${t ? t.pts : 0}<span> pts</span></p><p>${t ? `${Game.ord(t.place)} after ${t.played} season${t.played === 1 ? '' : 's'}` : 'Finish a season to get on the board'}</p></div>
       <form class="panel" data-f="name"><div class="row"><label>Your name in the table<input type="text" name="name" id="pname" value="${esc(ui.me.name)}" maxlength="24" required></label><button class="alt">Save</button></div><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></form>
       <p class="small">Every season you finish adds its points to your total. Level on points? Most unbeaten seasons, then goal difference.</p></div></div></div></section>`;
 }
@@ -143,7 +144,7 @@ function result() {
   if (all && !ui.rep) ui.rep = Game.replays(r.xi, r.club);
   const clean = s.games.filter(m => !m.g).length;
   return `${all ? `<div class="frame">${scenes[v[2]]()}</div>` : ''}${sub(r)}<div class="wrap res"><section>
-    <h1 class="kan" tabindex="-1" lang="ja">${all ? v[0] : `MW${k}`}</h1><p style="font-size:19px;font-weight:700;margin-top:8px">${all ? v[1] + (ui.mode === 'day' && signedIn() && ui.me.day >= RULES.start ? ` That’s ${s.pts} points on your total.` : '') : first ? 'The run is over. Keep going.' : 'Still unbeaten…'}</p>
+    <h1 class="kan" tabindex="-1" lang="ja">${all ? v[0] : `MW${k}`}</h1><p style="font-size:19px;font-weight:700;margin-top:8px">${all ? v[1] + (ui.mode === 'day' && signedIn() ? ` That’s ${s.pts} points on your ${beta() ? 'beta ' : ''}total.` : '') : first ? 'The run is over. Keep going.' : 'Still unbeaten…'}</p>
     <div class="rec"><span><b>${c('W')}</b>won</span><span><b>${c('D')}</b>drawn</span><span><b>${c('L')}</b>lost</span><span><b>${3 * c('W') + c('D')}</b>pts</span></div>
     ${!all && last ? `<div class="now">${shirt(last.id)}<span><b>${esc(last.opp)}</b> (${last.home ? 'H' : 'A'})<br><span class="small">${last.home ? 'At home' : `${LOOK[last.id][4]}, ${LOOK[last.id][5]}`}</span></span><span class="big">${last.f}-${last.g}</span></div>` : ''}
     <div class="grid">${s.games.map((m, i) => (i < k ? `<div class="g ${m.res}" title="MW${m.mw} ${esc(m.opp)} (${m.home ? 'H' : 'A'})">${m.f}-${m.g}</div>` : '<div class="g"></div>')).join('')}</div>

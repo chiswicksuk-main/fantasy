@@ -100,7 +100,7 @@ test('competition on Postgres', { skip: !process.env.MUHAI_PG }, async () => {
   assert.equal((await mine('all', T('2027-01-04'))).pts, sum + tue + nextWeek, 'cumulative across weeks');
   assert.deepEqual((await handle(st, a, 'me', {}, T('2027-01-04'))).total, { pts: sum + tue + nextWeek, place: 1, played: 5 });
   const warm = (await play(c, 1, T('2026-12-27'))).s.pts;
-  assert.ok(warm >= 0); assert.ok(!(await handle(st, c, 'board', { span: 'all' }, mon)).rows.some(r => r.me), 'warm-up seasons dont count');
+  assert.deepEqual((await handle(st, c, 'board', { span: 'all' }, T('2026-12-27'))).rows.map(r => r.pts), [warm], 'beta table shows warm-up seasons only'); assert.ok(!(await handle(st, c, 'board', { span: 'all' }, mon)).rows.some(r => r.me), 'warm-up seasons dont count');
   await db.query('update muhai_players set hidden = true where id = $1', [b.id]);
   assert.equal((await handle(st, a, 'board', { span: 'today' }, mon)).rows.length, 1, 'hidden players drop off');
   await assert.rejects(handle(st, b, 'name', { name: 'KEN' }, mon), /already/);

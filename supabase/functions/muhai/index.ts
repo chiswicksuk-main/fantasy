@@ -169,7 +169,8 @@ const Game = (() => {
 
 
 
-const RULES = { draws: 3, start: '2026-12-28', end: '2027-02-12' };
+// Finished seasons from `beta` until the day before `start` go on a separate beta table.
+const RULES = { draws: 3, beta: '2026-12-20', start: '2026-12-28', end: '2027-02-12' };
 
 class Oops extends Error {}
 const need = (ok, msg) => { if (!ok) throw new Oops(msg); };
@@ -226,7 +227,7 @@ async function handle(store, user, action, a = {}, now = Date.now()) {
   const span = {
     today: [day, day],
     week: [monday(day), shift(monday(day), 6)],
-    all: [RULES.start, RULES.end],
+    all: day < RULES.start ? [RULES.beta, shift(RULES.start, -1)] : [RULES.start, RULES.end],
   };
   const deal = async n => {
     const seed = store.seed ? store.seed(day, n) : secret();

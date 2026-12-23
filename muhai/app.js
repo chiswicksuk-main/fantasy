@@ -93,11 +93,11 @@ function board() {
 }
 const members = () => online || CONFIG.demo;
 function competition() {
-  if (!signedIn()) return members() ? `<section class="band deep"><div class="wrap comp"><div><h2>Patrons only</h2><p style="margin:12px 0 18px;max-width:34em">Sign in with Discord to play. You get three draws a day, and every point you win adds to your total on the leaderboard. ${season()}</p><button class="go" data-a="signin">Sign in with Discord</button><p class="small" style="margin-top:10px">We only keep your Discord display name and your results. You can delete them whenever you like.</p></div></div></section>` : '';
+  if (!signedIn()) return members() ? `<section class="band deep"><div class="wrap comp"><div><h2>Patrons only</h2><p style="margin:12px 0 18px;max-width:34em">Sign in with Discord to play. You get three draws a day, and every point you win adds to your total on the leaderboard. ${season()}</p><button class="go" data-a="signin">Sign in with Discord</button><p class="small" style="margin-top:10px">We keep your Discord name, email and picture link for sign-in, plus your results. Only your name and scores show on the leaderboard. You can delete everything from this page.</p></div></div></section>` : '';
   const t = ui.me.total;
   return `<section class="band deep"><div class="wrap"><div class="head"><h2>Leaderboard</h2><p>${season()}</p></div>
     <div class="comp">${board()}<div class="side"><div class="panel"><p class="small">Your total</p><p class="total">${t ? t.pts : 0}<span> pts</span></p><p>${t ? `${Game.ord(t.place)} after ${t.played} season${t.played === 1 ? '' : 's'}` : ui.me.day < RULES.start ? `Starts counting on ${niceDay(RULES.start)}` : 'Finish a season to get on the board'}</p></div>
-      <form class="panel" data-f="name"><div class="row"><label>Your name in the table<input type="text" name="name" id="pname" value="${esc(ui.me.name)}" maxlength="24" required></label><button class="alt">Save</button></div><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my results'}</button></form>
+      <form class="panel" data-f="name"><div class="row"><label>Your name in the table<input type="text" name="name" id="pname" value="${esc(ui.me.name)}" maxlength="24" required></label><button class="alt">Save</button></div><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></form>
       <p class="small">Every season you finish adds its points to your total. Level on points? Most unbeaten seasons, then goal difference.</p></div></div></div></section>`;
 }
 function dotInfo(games) {

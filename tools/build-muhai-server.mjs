@@ -28,7 +28,9 @@ Deno.serve(async req => {
     if (!data?.user) return reply({ error: 'Please sign in again' }, 401);
     const m = data.user.user_metadata || {};
     const { action, ...args } = await req.json();
-    return reply(await handle(store, { id: data.user.id, name: m.custom_claims?.global_name || m.full_name || m.name }, action, args));
+    const out = await handle(store, { id: data.user.id, name: m.custom_claims?.global_name || m.full_name || m.name }, action, args);
+    if (action === 'forget') { const { error } = await db.auth.admin.deleteUser(data.user.id); if (error) throw error; } // sign-in record too
+    return reply(out);
   } catch (e) {
     if (e instanceof Oops) return reply({ error: e.message }, 400);
     console.error(e);

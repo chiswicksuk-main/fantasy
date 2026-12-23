@@ -39,9 +39,20 @@ test('cheating moves are refused and nothing leaks', () => {
   const v = JSON.stringify(view(r, 1));
   assert.ok(!v.includes('secret-seed') && !v.includes('"r":'));
   r = act(r, 'pick', 0);
-  for (let k = 0; k < 3; k++) r = act(act(r, 'spin'), 'skip');
+  assert.equal(r.rr, 2);
+  while (r.rr) r = act(act(r, 'spin'), 'skip');
   r = act(r, 'spin');
   if (view(r, 1).cap.fits) assert.throws(() => act(r, 'skip'), /No skips/);
+});
+
+test('runs started on the old rules keep their capsules and skips', () => {
+  const { v, ...old } = { ...newRun('mid-run', 'KAS'), rr: 3 };
+  let r = act(act(old, 'spin'), 'pick', 0);
+  r = act(r, 'spin');
+  assert.equal(view(r, 1).cap.title, Game.draw('mid-run', 1, 'KAS', 1).title);
+  assert.equal(r.rr, 3); assert.equal(v, 2);
+  const share = v => { let n = 0; for (let i = 0; i < 400; i++) n += Game.draw('x' + i, 1, 'KAS', v).kind === 'club'; return n / 400; };
+  assert.ok(share(1) < 0.55 && share(2) > 0.6);
 });
 
 test('weeks start on Monday, days turn over in Japan', () => {

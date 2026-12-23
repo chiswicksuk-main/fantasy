@@ -46,7 +46,7 @@ const DATA = {
 const Game = (() => {
   const POS = ['GK', 'DEF', 'MID', 'FWD'];
   const SHAPES = { '4-3-3': [1, 4, 3, 3], '4-4-2': [1, 4, 4, 2], '3-4-3': [1, 3, 4, 3], '3-5-2': [1, 3, 5, 2], '4-5-1': [1, 4, 5, 1], '5-3-2': [1, 5, 3, 2], '4-2-4': [1, 4, 2, 4], '5-4-1': [1, 5, 4, 1] };
-  const REROLLS = 3;
+  const REROLLS = 2;
 
   function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; }
   function rng(seed) {
@@ -55,8 +55,10 @@ const Game = (() => {
   }
   const club = id => DATA.clubs.find(c => c.id === id);
 
-  // Draw number i for a seed. Draw 0 is always your own club; a bit under half of the later ones are current squads.
-  function draw(seed, i, clubId) {
+  // Draw number i for a seed. Draw 0 is always your own club; most later ones are current squads, the rest Best XIs.
+  // `v` is the rules version a run started on. Version 2 (23 Dec 2026) has more ordinary squads, so it's harder.
+  const SQUADS = { 1: 0.45, 2: 0.7 };
+  function draw(seed, i, clubId, v = 1) {
     const cap = c => ({ kind: 'club', title: c.name, sub: '2026/27 squad', players: c.p });
     if (!i) return cap(club(clubId));
     const seen = [];
@@ -65,7 +67,7 @@ const Game = (() => {
       const r = rng(`${seed}/${k}`);
       let key;
       do {
-        key = r() < 0.45 ? DATA.clubs[Math.floor(r() * 20)].id : DATA.years[Math.floor(r() * DATA.years.length)].y;
+        key = r() < SQUADS[v] ? DATA.clubs[Math.floor(r() * 20)].id : DATA.years[Math.floor(r() * DATA.years.length)].y;
       } while (seen.includes(key) || key === clubId);
       seen.push(key);
       out = key;
@@ -180,12 +182,12 @@ const dayOf = (now = Date.now()) => new Date(now).toLocaleDateString('en-CA', { 
 const shift = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const monday = day => shift(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
 
-const newRun = (seed, club, o = {}) => ({ seed, club, shape: Object.hasOwn(Game.SHAPES, o.shape) ? o.shape : '4-3-3', blind: !!o.blind, i: 0, rr: Game.REROLLS, xi: [], open: false, done: false, luck: o.luck || '' });
+const newRun = (seed, club, o = {}) => ({ seed, club, shape: Object.hasOwn(Game.SHAPES, o.shape) ? o.shape : '4-3-3', blind: !!o.blind, i: 0, rr: Game.REROLLS, xi: [], open: false, done: false, v: 2, luck: o.luck || '' });
 
 function act(run, what, i) {
   const r = structuredClone(run);
   need(!r.done, 'That season is already finished');
-  const cap = Game.draw(r.seed, r.i, r.club);
+  const cap = Game.draw(r.seed, r.i, r.club, r.v);
   const fits = cap.players.some(p => !Game.why(r.xi, r.shape, p));
   if (what === 'spin') { need(!r.open, 'Capsule already open'); r.open = true; return r; }
   need(r.open, 'Open a capsule first');
@@ -210,7 +212,7 @@ const outcome = r => { const seed = r.seed + '|' + r.luck, s = Game.season(r.xi,
 function view(r, n) {
   const hide = r.blind && !r.done;
   const p = x => { const { r: rating, ...rest } = x; return hide ? rest : x; };
-  const cap = r.open ? Game.draw(r.seed, r.i, r.club) : null;
+  const cap = r.open ? Game.draw(r.seed, r.i, r.club, r.v) : null;
   return {
     n, club: r.club, shape: r.shape, blind: r.blind, rr: r.rr, own: r.i === 0, done: r.done, xi: r.xi.map(p),
     cap: cap && { ...cap, players: cap.players.map(p), fits: cap.players.some(x => !Game.why(r.xi, r.shape, x)) },

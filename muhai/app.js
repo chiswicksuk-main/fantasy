@@ -3,6 +3,7 @@ import { Game } from './engine.js';
 import { handle, act, newRun, view, dayOf, monday, rulesFor, RULES, Oops } from './core.js';
 import { LOOK, defs, shirt, machine, hero, scenes, map } from './art.js';
 import { CONFIG } from './config.js';
+import { seasonImage } from './image.js';
 
 const $ = s => document.querySelector(s);
 const app = $('#app');
@@ -149,7 +150,7 @@ function result() {
     ${!all && last ? `<div class="now">${shirt(last.id)}<span><b>${esc(last.opp)}</b> (${last.home ? 'H' : 'A'})<br><span class="small">${last.home ? 'At home' : `${LOOK[last.id][4]}, ${LOOK[last.id][5]}`}</span></span><span class="big">${last.f}-${last.g}</span></div>` : ''}
     <div class="grid">${s.games.map((m, i) => (i < k ? `<div class="g ${m.res}" title="MW${m.mw} ${esc(m.opp)} (${m.home ? 'H' : 'A'})">${m.f}-${m.g}</div>` : '<div class="g"></div>')).join('')}</div>
     <p class="key"><span><i style="background:var(--yel)"></i>Won</span><span><i style="background:#fff"></i>Drawn</span><span><i style="background:var(--red)"></i>Lost</span></p>
-    <div class="acts">${all ? `<button class="go" data-a="share">Copy result for Discord</button><button class="alt" data-a="lineup">Copy lineup for Discord</button>${ui.mode === 'free' ? '<button class="alt" data-a="again">Play again</button>' : ''}<button class="alt" data-a="home">Back to draws</button>` : '<button class="alt" data-a="jump">Skip to the end</button>'}</div>${ui.out}
+    <div class="acts">${all ? `<button class="go" data-a="saveimg">Save image</button><button class="go" data-a="copyimg">Copy image</button><button class="alt" data-a="share">Copy result as text</button><button class="alt" data-a="lineup">Copy lineup as text</button>${ui.mode === 'free' ? '<button class="alt" data-a="again">Play again</button>' : ''}<button class="alt" data-a="home">Back to draws</button>` : '<button class="alt" data-a="jump">Skip to the end</button>'}</div>${ui.out}
     <div style="margin-top:22px">${map(DATA.clubs, r.club, g, ui.dot)}<p id="dot">${dotInfo(g)}</p></div></section>
     <section class="stack">${all ? `<div class="panel"><h3>${first ? `First defeat: MW${first.mw}` : 'Nobody beat you'}</h3>${first ? `<p>${esc(first.opp)} (${first.home ? 'H' : 'A'}), ${first.f}-${first.g}</p>` : ''}<ul class="facts">${s.scorers.map(([n, x]) => `<li><b>${esc(n)}</b><span>${x} goals</span></li>`).join('')}<li><b>Clean sheets</b><span>${clean}</span></li><li><b>Goals for and against</b><span>${s.gf}-${s.ga}</span></li></ul></div>
       <div class="panel"><h3>Lucky or good?</h3><p style="margin-top:6px">We played this XI’s season ${ui.rep.n} more times. It averages <b>${ui.rep.pts} points</b> and goes unbeaten <b>${ui.rep.unbeaten < 1 ? 'less than 1' : Math.round(ui.rep.unbeaten)}%</b> of the time. You got ${s.pts}${s.pts > ui.rep.pts + 3 ? ', so the football gods were kind' : s.pts < ui.rep.pts - 3 ? ', so you were robbed' : ', about right'}.</p></div>` : ''}
@@ -201,7 +202,31 @@ async function copyOut(t, rows) {
   ui.out = `<p style="margin-top:12px">${ok ? 'Copied. Paste it into Discord.' : 'Select this and copy it:'}</p><textarea id="out" rows="${rows}" readonly aria-label="Text for Discord">${esc(t)}</textarea>`;
   draw(); if (!ok) $('#out').select();
 }
+// Kept so Save then Copy doesn't draw it twice.
+let shot = { run: null };
+function picture() {
+  if (shot.run !== ui.run) shot = { run: ui.run, blob: seasonImage(ui.run, label()) };
+  return shot.blob;
+}
+async function showImage(msg) {
+  if (shot.url) URL.revokeObjectURL(shot.url);
+  shot.url = URL.createObjectURL(await picture());
+  ui.out = `<p style="margin-top:12px">${msg}${ui.mode === 'day' ? ' It shows your XI, so mark it as a spoiler in Discord.' : ''}</p><img src="${shot.url}" class="shot" alt="Your season: result, all 38 scores and your XI">`;
+  draw();
+}
+const imageName = () => `${ui.mode === 'day' ? 'SPOILER_' : ''}muhai-${label().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`; // Discord hides files that start with SPOILER_
 const on = {
+  saveimg: async () => {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await picture()), download: imageName() });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    await showImage('Saved. Nothing downloaded? Press and hold the picture to save it.');
+  },
+  copyimg: async () => {
+    let ok = true;
+    // The picture goes in as a promise, because Safari only allows copying straight from the tap.
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture() })]); } catch { ok = false; }
+    await showImage(ok ? 'Copied. Paste it into Discord.' : 'This browser won’t copy pictures. Press and hold it, or use Save image.');
+  },
   home: goHome,
   draw: async b => { const d = ui.me.draws[b.dataset.n - 1]; show(await api('start', { n: d.n, shape: S.shape, blind: S.blind }), 'day'); },
   spin: async () => { const m = $('.machine'); m.classList.add('spin'); $('[data-a=spin]').disabled = true; await new Promise(r => setTimeout(r, calm ? 0 : 700)); await move('spin'); },

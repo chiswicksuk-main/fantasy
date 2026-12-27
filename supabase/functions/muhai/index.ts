@@ -228,9 +228,11 @@ const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b =>
 // One request in, one answer out. `store` does the saving; `user` is { id, name }.
 async function handle(store, user, action, a = {}, now = Date.now()) {
   const day = dayOf(now);
+  const mon = monday(day), clip = d => (day >= RULES.start && d > RULES.end ? RULES.end : d);
   const span = {
     today: [day, day],
-    week: [monday(day), shift(monday(day), 6)],
+    week: [mon, clip(shift(mon, 6))],            // the prize table: Monday to Sunday in Japan, then a fresh one
+    last: [shift(mon, -7), clip(shift(mon, -1))],
     all: day < RULES.start ? [RULES.beta, shift(RULES.start, -1)] : [RULES.start, RULES.end],
   };
   const deal = async n => {
@@ -239,14 +241,14 @@ async function handle(store, user, action, a = {}, now = Date.now()) {
   };
   const me = async () => {
     const player = await store.player(user), runs = await store.runs(user.id, day);
-    const mine = (await store.board(user.id, ...span.all)).find(r => r.me);
+    const mine = async s => { const r = (await store.board(user.id, ...span[s])).find(x => x.me); return r && r.played ? { pts: r.pts, place: r.place, played: r.played } : null; };
     const draws = [];
     for (let n = 1; n <= RULES.draws; n++) {
       const run = runs.find(x => x.n === n), d = await deal(n);
       const r = run?.done ? outcome(run.state) : null;
       draws.push({ n, club: d.club, status: run ? (run.done ? 'done' : 'open') : 'new', ...(r && { w: r.s.w, d: r.s.d, l: r.s.l, pts: r.s.pts, pos: r.table.findIndex(t => t.id === d.club) + 1 }) });
     }
-    return { name: player.name, day, draws, total: mine && mine.played ? { pts: mine.pts, place: mine.place, played: mine.played } : null };
+    return { name: player.name, day, draws, week: await mine('week'), total: await mine('all') };
   };
 
   if (action !== 'me' && action !== 'forget') await store.player(user);

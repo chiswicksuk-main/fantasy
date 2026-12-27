@@ -114,6 +114,14 @@ test('competition on Postgres', { skip: !process.env.MUHAI_PG }, async () => {
   assert.equal((await mine('week', T('2027-01-04'))).pts, nextWeek);
   assert.equal((await mine('all', T('2027-01-04'))).pts, sum + tue + nextWeek, 'cumulative across weeks');
   assert.deepEqual((await handle(st, a, 'me', {}, T('2027-01-04'))).total, { pts: sum + tue + nextWeek, place: 1, played: 5 });
+  const last = async t => (await handle(st, a, 'board', { span: 'last' }, t)).rows.map(r => [r.place, r.pts]);
+  const w1 = (await handle(st, a, 'board', { span: 'week' }, T('2027-01-03'))).rows.map(r => [r.place, r.pts]);
+  assert.equal(w1.length, 2); assert.deepEqual(await last(T('2027-01-04')), w1, 'last week keeps the final table');
+  assert.equal((await handle(st, a, 'me', {}, T('2027-01-04'))).week.pts, nextWeek, 'a new week starts from zero');
+  assert.equal((await handle(st, a, 'me', {}, Date.parse('2027-01-03T14:59:00Z'))).week.pts, sum + tue, 'week one runs to 3pm UK on Sunday');
+  assert.equal((await handle(st, a, 'me', {}, Date.parse('2027-01-03T15:00:00Z'))).week.pts, nextWeek);
+  const late = (await play(a, 1, T('2027-02-13'))).s.pts;
+  assert.ok(late >= 0); assert.equal((await handle(st, a, 'me', {}, T('2027-02-13'))).week, null, 'nothing counts after the last day');
   const warm = (await play(c, 1, T('2026-12-27'))).s.pts;
   assert.deepEqual((await handle(st, c, 'board', { span: 'all' }, T('2026-12-27'))).rows.map(r => r.pts), [warm], 'beta table shows warm-up seasons only'); assert.ok(!(await handle(st, c, 'board', { span: 'all' }, mon)).rows.some(r => r.me), 'warm-up seasons dont count');
   await db.query('update muhai_players set hidden = true where id = $1', [b.id]);

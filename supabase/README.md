@@ -14,3 +14,10 @@ To take someone off the leaderboard: Table Editor > `muhai_players` > tick `hidd
 Season dates and draws a day are in `RULES` in `muhai/core.js`. After changing `muhai/core.js`, `engine.js` or `data.js`, run `node tools/build-muhai-server.mjs` and redeploy the function, or the page and server will disagree.
 
 Free Supabase projects can be paused after a quiet week. Restore it from the dashboard, or move to a paid plan for the competition.
+
+## Two games
+
+`/muhai/` is for patrons, `/muhai/open/` is free for everyone. Same code and rules, separate draws and leaderboards.
+
+- **Patrons** are listed in `muhai_patrons`. New ones get in with the link `/muhai/#join=CODE`, where CODE is the `join_code` row in `muhai_settings`. Change that value if the link leaks. To remove someone, delete their row.
+- **Guests:** each week's best open player who isn't a patron gets one week in the patrons' game. It happens by itself (`muhai_passes`).

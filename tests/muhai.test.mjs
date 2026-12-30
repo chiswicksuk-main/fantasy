@@ -74,16 +74,23 @@ test('competition on Postgres', { skip: !process.env.MUHAI_PG }, async () => {
     try { return (await db.query(`select ${n}(${k.map((x, i) => `${x} => $${i + 1}`).join()}) v`, k.map(x => a[x] && typeof a[x] === 'object' ? JSON.stringify(a[x]) : a[x]))).rows[0].v; }
     catch (e) { if (e.message.startsWith('OOPS:')) throw new Oops(e.message.slice(5)); throw e; }
   };
-  const st = sqlStore(rpc), id = n => `00000000-0000-0000-0000-00000000000${n}`;
+  const st = sqlStore(rpc), op = sqlStore(rpc, 'open'), id = n => `00000000-0000-0000-0000-00000000000${n}`;
   const U = [1, 2, 3].map(n => ({ id: id(n), name: 'Ken' }));
   for (const u of U) await db.query('insert into auth.users values ($1)', [u.id]);
+  await db.query("insert into muhai_settings values ('join_code', 'let-me-in') on conflict (key) do update set value = excluded.value");
+  assert.equal((await handle(st, U[0], 'me', {}, 1798426800000)).locked, true, 'strangers are locked out');
+  for (const [w, x] of [['start', { n: 1 }], ['board', { span: 'week' }]]) await assert.rejects(handle(st, U[0], w, x, 1798426800000), /for patrons/);
+  await assert.rejects(handle(st, U[0], 'join', { code: 'nope' }), /link/);
+  await assert.rejects(handle(st, U[0], 'join', {}), /link/);
+  await handle(st, U[1], 'me'); await db.query('truncate muhai_players cascade');
+  for (const u of U) await handle(st, u, 'join', { code: 'let-me-in' });
   const T = d => Date.parse(d + 'T03:00:00Z');
-  const play = async (u, n, t) => {
-    let v = await handle(st, u, 'start', { n }, t);
+  const play = async (u, n, t, s = st) => {
+    let v = await handle(s, u, 'start', { n }, t);
     while (!v.done) {
-      if (!v.cap) { v = await handle(st, u, 'spin', { n }, t); continue; }
+      if (!v.cap) { v = await handle(s, u, 'spin', { n }, t); continue; }
       const i = v.cap.players.findIndex(p => !Game.why(v.xi, v.shape, p));
-      v = await handle(st, u, i < 0 ? 'skip' : 'pick', { n, i }, t);
+      v = await handle(s, u, i < 0 ? 'skip' : 'pick', { n, i }, t);
     }
     return v;
   };
@@ -130,7 +137,28 @@ test('competition on Postgres', { skip: !process.env.MUHAI_PG }, async () => {
   await assert.rejects(handle(st, b, 'forget', {}, mon), /played today/);
   await handle(st, b, 'forget', {}, T('2026-12-30'));
 
-  for (const role of ['anon', 'authenticated']) for (const q of ['select * from muhai_draws', 'select * from muhai_runs', `select muhai_forget('${a.id}')`, `select muhai_runs_for('${a.id}','2026-12-28')`]) {
+  // The open game: same rules, its own draws and table, and a one-week pass for the best non-patron.
+  const [x, y] = [5, 6].map(n => ({ id: id(n), name: 'Open ' + n }));
+  for (const u of [x, y]) await db.query('insert into auth.users values ($1)', [u.id]);
+  const before = (await handle(st, a, 'board', { span: 'week' }, mon)).rows;
+  assert.equal((await handle(op, x, 'me', {}, mon)).draws.length, 3);
+  const pa = await play(a, 1, mon, op), px = await play(x, 1, mon, op); await play(x, 2, mon, op); await play(x, 3, mon, op); await play(y, 1, mon, op); await play(a, 2, mon, op); await play(a, 3, mon, op);
+  for (const d of ['2026-12-29', '2026-12-30']) for (const n of [1, 2, 3]) await play(a, n, T(d), op);
+  assert.notDeepEqual(pa.xi, day1[0].xi, 'different draws from the patrons game'); assert.deepEqual(pa.xi, px.xi);
+  assert.deepEqual((await handle(st, a, 'board', { span: 'week' }, mon)).rows, before, 'open seasons never touch the patrons table');
+  const ow = (await handle(op, x, 'board', { span: 'week' }, mon)).rows; assert.equal(ow.length, 3); assert.equal(ow[0].place, 1);
+  assert.ok(!ow[0].me, 'a patron is top of the open table');
+  assert.equal((await handle(st, x, 'me', {}, Date.parse('2027-01-03T14:59:00Z'))).locked, true);
+  const g = await handle(st, x, 'me', {}, Date.parse('2027-01-03T15:00:00Z'));
+  assert.equal(g.pass, 'guest', 'best non-patron gets in from 3pm on Sunday'); assert.deepEqual(g.through, ['Open 5']);
+  assert.equal((await handle(st, y, 'me', {}, T('2027-01-04'))).locked, true);
+  await play(x, 1, T('2027-01-05'));
+  await play(y, 1, T('2027-01-05'), op);
+  assert.equal((await handle(st, x, 'me', {}, T('2027-01-11'))).locked, true, 'the pass lasts one week');
+  assert.equal((await handle(st, y, 'me', {}, T('2027-01-11'))).pass, 'guest');
+  await assert.rejects(handle(st, y, 'forget', {}, T('2027-01-05')), /played today/, 'playing the open game counts too');
+
+  for (const role of ['anon', 'authenticated']) for (const q of ['select * from muhai_draws', 'select * from muhai_runs', `select muhai_forget('${a.id}')`, `select muhai_runs_for('${a.id}','2026-12-28')`, 'select * from muhai_settings', `select muhai_join('${a.id}','x')`]) {
     const k = await db.connect();
     try { await k.query(`set role ${role}`); await assert.rejects(k.query(q), /permission denied/, `${role}: ${q}`); } finally { await k.query('reset role'); k.release(); }
   }

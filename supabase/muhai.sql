@@ -25,6 +25,38 @@ alter table muhai_draws enable row level security;
 alter table muhai_runs enable row level security;
 revoke all on muhai_players, muhai_draws, muhai_runs from anon, authenticated;
 
+-- Two games share these tables: 'patron' and the public 'open' one. They have separate draws, runs and leaderboards.
+alter table muhai_draws add column if not exists game text not null default 'patron' check (game in ('patron', 'open'));
+alter table muhai_runs add column if not exists game text not null default 'patron' check (game in ('patron', 'open'));
+do $$ begin
+  if (select count(*) from information_schema.key_column_usage where constraint_name = 'muhai_draws_pkey' and table_schema = 'public') = 2 then
+    alter table muhai_draws drop constraint muhai_draws_pkey, add primary key (game, day, n);
+    alter table muhai_runs drop constraint muhai_runs_pkey, add primary key (player, game, day, n);
+  end if;
+end $$;
+
+-- Who may play the patrons' game: patrons for good, and each week's best non-patron from the open game for one week.
+do $$ begin
+  if to_regclass('public.muhai_patrons') is null then
+    create table muhai_patrons (player uuid primary key references muhai_players (id) on delete cascade, since timestamptz not null default now());
+    insert into muhai_patrons (player) select id from muhai_players; -- everyone who was already playing
+  end if;
+end $$;
+create table if not exists muhai_passes (week date, player uuid references muhai_players (id) on delete cascade, primary key (week, player));
+create table if not exists muhai_settings (key text primary key, value text not null); -- 'join_code' is the code in the patrons' link
+alter table muhai_patrons enable row level security;
+alter table muhai_passes enable row level security;
+alter table muhai_settings enable row level security;
+revoke all on muhai_patrons, muhai_passes, muhai_settings from anon, authenticated;
+
+-- Older versions without the game argument.
+drop function if exists muhai_draw(date, int, text, text);
+drop function if exists muhai_runs_for(uuid, date);
+drop function if exists muhai_create(uuid, date, int, jsonb);
+drop function if exists muhai_save(uuid, date, int, int, jsonb, jsonb);
+drop function if exists muhai_board(uuid, date, date);
+drop function if exists muhai_forget(uuid);
+
 create or replace function muhai_player(p_id uuid, p_name text) returns json language plpgsql as $$
 declare v text; k int := 1;
 begin
@@ -40,36 +72,36 @@ begin
   return json_build_object('name', v);
 end $$;
 
-create or replace function muhai_draw(p_day date, p_n int, p_seed text, p_club text) returns json language plpgsql as $$
+create or replace function muhai_draw(p_day date, p_n int, p_seed text, p_club text, p_game text default 'patron') returns json language plpgsql as $$
 begin
-  insert into muhai_draws values (p_day, p_n, p_seed, p_club) on conflict do nothing;
-  return (select json_build_object('seed', seed, 'club', club) from muhai_draws where day = p_day and n = p_n);
+  insert into muhai_draws (day, n, seed, club, game) values (p_day, p_n, p_seed, p_club, p_game) on conflict do nothing;
+  return (select json_build_object('seed', seed, 'club', club) from muhai_draws where game = p_game and day = p_day and n = p_n);
 end $$;
 
-create or replace function muhai_runs_for(p_player uuid, p_day date) returns json language sql as $$
-  select coalesce(json_agg(json_build_object('n', n, 'state', state, 'ver', ver, 'done', done) order by n), '[]') from muhai_runs where player = p_player and day = p_day
+create or replace function muhai_runs_for(p_player uuid, p_day date, p_game text default 'patron') returns json language sql as $$
+  select coalesce(json_agg(json_build_object('n', n, 'state', state, 'ver', ver, 'done', done) order by n), '[]') from muhai_runs where player = p_player and game = p_game and day = p_day
 $$;
 
-create or replace function muhai_create(p_player uuid, p_day date, p_n int, p_state jsonb) returns json language plpgsql as $$
+create or replace function muhai_create(p_player uuid, p_day date, p_n int, p_state jsonb, p_game text default 'patron') returns json language plpgsql as $$
 begin
-  insert into muhai_runs (player, day, n, state) values (p_player, p_day, p_n, p_state) on conflict do nothing;
-  return (select json_build_object('n', n, 'state', state, 'ver', ver, 'done', done) from muhai_runs where player = p_player and day = p_day and n = p_n);
+  insert into muhai_runs (player, day, n, state, game) values (p_player, p_day, p_n, p_state, p_game) on conflict do nothing;
+  return (select json_build_object('n', n, 'state', state, 'ver', ver, 'done', done) from muhai_runs where player = p_player and game = p_game and day = p_day and n = p_n);
 end $$;
 
 -- p_ver stops two tabs (or a double tap) from both making a move.
-create or replace function muhai_save(p_player uuid, p_day date, p_n int, p_ver int, p_state jsonb, p_res jsonb) returns boolean language plpgsql as $$
+create or replace function muhai_save(p_player uuid, p_day date, p_n int, p_ver int, p_state jsonb, p_res jsonb, p_game text default 'patron') returns boolean language plpgsql as $$
 begin
   update muhai_runs set state = p_state, ver = ver + 1, done = p_res is not null and p_res <> 'null'::jsonb,
     w = (p_res->>'w')::int, d = (p_res->>'d')::int, l = (p_res->>'l')::int, pts = (p_res->>'pts')::int, gd = (p_res->>'gd')::int
-  where player = p_player and day = p_day and n = p_n and ver = p_ver and not done;
+  where player = p_player and game = p_game and day = p_day and n = p_n and ver = p_ver and not done;
   return found;
 end $$;
 
 -- Cumulative table: every finished season in the window adds its points.
-create or replace function muhai_board(p_player uuid, p_from date, p_to date) returns json language sql as $$
+create or replace function muhai_board(p_player uuid, p_from date, p_to date, p_game text default 'patron') returns json language sql as $$
   with summed as (
     select player, sum(pts)::int pts, count(*)::int played, count(*) filter (where l = 0)::int unbeaten, sum(gd)::int gd, max(pts) best
-    from muhai_runs where done and day between p_from and p_to group by player
+    from muhai_runs where done and game = p_game and day between p_from and p_to group by player
   ), ranked as (
     select s.*, p.name, rank() over (order by s.pts desc, s.unbeaten desc, s.gd desc)::int place
     from summed s join muhai_players p on p.id = s.player where not p.hidden
@@ -86,9 +118,36 @@ begin
 exception when unique_violation then return false;
 end $$;
 
-create or replace function muhai_forget(p_player uuid) returns boolean language plpgsql as $$
+-- Refused if they've played today, in either game, so nobody can delete and go again.
+create or replace function muhai_forget(p_player uuid, p_day date default null) returns boolean language plpgsql as $$
 begin
+  if exists (select 1 from muhai_runs where player = p_player and day >= p_day) then return false; end if;
   delete from muhai_players where id = p_player;
+  return true;
+end $$;
+
+-- Can this player use the patrons' game this week, and who came through from the open game?
+-- The first call of a new week hands out the pass, from last week's finished open table.
+create or replace function muhai_access(p_player uuid, p_week date, p_from date, p_to date) returns json language plpgsql as $$
+begin
+  if not exists (select 1 from muhai_passes where week = p_week) then
+    insert into muhai_passes (week, player)
+    select p_week, player from (
+      select r.player, rank() over (order by sum(r.pts) desc, count(*) filter (where r.l = 0) desc, sum(r.gd) desc) k
+      from muhai_runs r join muhai_players p on p.id = r.player
+      where r.done and r.game = 'open' and r.day between p_from and p_to and not p.hidden and r.player not in (select player from muhai_patrons)
+      group by r.player) x
+    where k = 1 on conflict do nothing;
+  end if;
+  return json_build_object(
+    'pass', case when exists (select 1 from muhai_patrons where player = p_player) then 'patron' when exists (select 1 from muhai_passes where week = p_week and player = p_player) then 'guest' end,
+    'through', (select coalesce(json_agg(p.name order by lower(p.name)), '[]') from muhai_passes w join muhai_players p on p.id = w.player where w.week = p_week and not p.hidden));
+end $$;
+
+create or replace function muhai_join(p_player uuid, p_code text) returns boolean language plpgsql as $$
+begin
+  if not exists (select 1 from muhai_settings where key = 'join_code' and value = p_code) then return false; end if;
+  insert into muhai_patrons (player) values (p_player) on conflict do nothing;
   return true;
 end $$;
 
@@ -100,4 +159,4 @@ do $$ declare f regprocedure; begin
     execute format('alter function %s set search_path = public', f);
   end loop;
 end $$;
-grant all on muhai_players, muhai_draws, muhai_runs to service_role;
+grant all on muhai_players, muhai_draws, muhai_runs, muhai_patrons, muhai_passes, muhai_settings to service_role;

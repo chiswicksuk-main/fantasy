@@ -71,8 +71,12 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
     const seed = store.seed ? store.seed(day, n) : secret();
     return store.draw(day, n, seed, DATA.clubs[Math.floor(Game.rng('club/' + seed)() * 20)].id);
   };
+  // The patrons' game is for patrons and last week's open winner. Guests on their own device can play anything.
+  const access = () => (store.access ? store.access(user.id, mon, shift(mon, -7), shift(mon, -1)) : { pass: 'patron', through: [] });
   const me = async () => {
-    const player = await store.player(user), runs = await store.runs(user.id, day);
+    const player = await store.player(user), { pass, through } = await access();
+    if (store.game !== 'open' && !pass) return { name: player.name, day, locked: true };
+    const runs = await store.runs(user.id, day);
     const mine = async s => { const r = (await store.board(user.id, ...span[s])).find(x => x.me); return r && r.played ? { pts: r.pts, place: r.place, played: r.played } : null; };
     const draws = [];
     for (let n = 1; n <= RULES.draws; n++) {
@@ -80,10 +84,11 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
       const r = run?.done ? outcome(run.state) : null;
       draws.push({ n, club: d.club, status: run ? (run.done ? 'done' : 'open') : 'new', ...(r && { w: r.s.w, d: r.s.d, l: r.s.l, pts: r.s.pts, pos: r.table.findIndex(t => t.id === d.club) + 1 }) });
     }
-    return { name: player.name, day, draws, week: await mine('week'), total: await mine('all') };
+    return { name: player.name, day, draws, pass, through, week: await mine('week'), total: await mine('all') };
   };
 
   if (action !== 'me' && action !== 'forget') await store.player(user);
+  if (store.game !== 'open' && ['start', 'spin', 'skip', 'pick', 'board'].includes(action)) need((await access()).pass, 'This game is for patrons');
   switch (action) {
     case 'me': return me();
     case 'start': {
@@ -105,19 +110,24 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
     // The score is cumulative: every season you finish adds its points.
     case 'board': need(Object.hasOwn(span, a.span), 'Unknown table'); return { rows: await store.board(user.id, ...span[a.span]) };
     case 'name': { const n = cleanName(a.name); need(await store.rename(user.id, n), 'Someone already has that name'); return { name: n }; }
-    case 'forget': need(!(await store.runs(user.id, day)).length, "You've played today, so try again after midnight in Japan"); await store.forget(user.id); return { ok: true };
+    case 'join': need(typeof a.code === 'string' && await store.join(user.id, a.code), 'That patron link isn’t right. Ask Matsu for the latest one'); return { ok: true };
+    case 'forget': need(await store.forget(user.id, day), "You've played today, so try again after midnight in Japan"); return { ok: true };
     default: need(false, 'Unknown action');
   }
 }
 
+// `game` is 'patron' or 'open'. Same rules, separate draws and tables.
 // Server storage: every call is one database function (see supabase/muhai.sql).
-export const sqlStore = rpc => ({
+export const sqlStore = (rpc, game = 'patron') => ({
+  game,
   player: u => rpc('muhai_player', { p_id: u.id, p_name: cleanName(((u.name || '') + '').trim().length > 1 ? u.name : 'Player') }),
-  draw: (day, n, seed, club) => rpc('muhai_draw', { p_day: day, p_n: n, p_seed: seed, p_club: club }),
-  runs: (u, day) => rpc('muhai_runs_for', { p_player: u, p_day: day }),
-  create: (u, day, n, state) => rpc('muhai_create', { p_player: u, p_day: day, p_n: n, p_state: state }),
-  save: (u, day, n, ver, state, res) => rpc('muhai_save', { p_player: u, p_day: day, p_n: n, p_ver: ver, p_state: state, p_res: res }),
-  board: (u, from, to) => rpc('muhai_board', { p_player: u, p_from: from, p_to: to }),
+  draw: (day, n, seed, club) => rpc('muhai_draw', { p_day: day, p_n: n, p_seed: seed, p_club: club, p_game: game }),
+  runs: (u, day) => rpc('muhai_runs_for', { p_player: u, p_day: day, p_game: game }),
+  create: (u, day, n, state) => rpc('muhai_create', { p_player: u, p_day: day, p_n: n, p_state: state, p_game: game }),
+  save: (u, day, n, ver, state, res) => rpc('muhai_save', { p_player: u, p_day: day, p_n: n, p_ver: ver, p_state: state, p_res: res, p_game: game }),
+  board: (u, from, to) => rpc('muhai_board', { p_player: u, p_from: from, p_to: to, p_game: game }),
   rename: (u, n) => rpc('muhai_rename', { p_player: u, p_name: n }),
-  forget: u => rpc('muhai_forget', { p_player: u }),
+  forget: (u, day) => rpc('muhai_forget', { p_player: u, p_day: day }),
+  access: (u, week, from, to) => rpc('muhai_access', { p_player: u, p_week: week, p_from: from, p_to: to }),
+  join: (u, code) => rpc('muhai_join', { p_player: u, p_code: code }),
 });

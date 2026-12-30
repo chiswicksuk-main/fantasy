@@ -3,5 +3,6 @@
 export const CONFIG = {
   url: 'https://swykcaypconnkswgosen.supabase.co',
   key: 'sb_publishable_wGhx7wbhEqqZBnO9XHuymw_qpQMsKgf', // the publishable key
+  openSignIn: false,    // true once /gachaleven/ is in Supabase > Authentication > URL Configuration > Redirect URLs
   demo: false,          // true = pretend sign-in with sample players, for previews only
 };

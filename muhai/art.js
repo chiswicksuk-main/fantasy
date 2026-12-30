@@ -1,4 +1,5 @@
 // Every picture in the game is drawn here. No club badges, no real kits, no photos.
+import { BRAND } from './brand.js';
 import { LAND, INSET, SPOT } from './map.js';
 
 // main colour, second colour, pattern, Japanese name, home town, what to eat there
@@ -43,7 +44,7 @@ const machineParts = () => {
   const at = [[92, 172], [130, 178], [170, 178], [208, 172], [110, 138], [150, 142], [190, 138], [128, 102], [170, 104], [150, 68]];
   return `<rect x="52" y="24" width="196" height="184" rx="34" fill="#cfd8ff"/><g class="balls">${at.map(([x, y], i) => `<g transform="rotate(${i * 47} ${x} ${y})"><circle cx="${x}" cy="${y}" r="20" fill="#fff"/><path d="M${x - 20} ${y}a20 20 0 0 1 40 0z" fill="${cs[i % 6]}"/></g>`).join('')}</g>
     <path d="M52 58a34 34 0 0 1 34-34h30L52 130z" fill="#fff" opacity=".45"/><rect x="40" y="200" width="220" height="150" rx="18" fill="#ffe03d"/><rect x="56" y="350" width="40" height="16" fill="#0b1445"/><rect x="204" y="350" width="40" height="16" fill="#0b1445"/>
-    <circle cx="150" cy="258" r="34" fill="#fff"/><g class="crank"><rect x="116" y="249" width="68" height="18" rx="9" fill="#f5331d"/></g><rect x="112" y="308" width="76" height="34" rx="10" fill="#0b1445"/><text x="62" y="240" font-size="21" fill="#0b1445" ${FONT}>無敗</text>`;
+    <circle cx="150" cy="258" r="34" fill="#fff"/><g class="crank"><rect x="116" y="249" width="68" height="18" rx="9" fill="#f5331d"/></g><rect x="112" y="308" width="76" height="34" rx="10" fill="#0b1445"/><text x="62" y="240" font-size="${42 / BRAND.machine.length}" fill="#0b1445" ${FONT}>${BRAND.machine}</text>`;
 };
 export const machine = () => `<svg class="machine" viewBox="30 14 240 356" role="img" aria-label="Gacha machine full of capsules">${machineParts()}</svg>`;
 
@@ -56,7 +57,7 @@ export const hero = () => `<svg class="scene" viewBox="0 0 1200 560" preserveAsp
   ${[1120].map(x => `<rect x="${x - 6}" y="120" width="12" height="220" fill="#dfe5ff"/><rect x="${x - 56}" y="70" width="112" height="58" rx="6" fill="#0b1445"/>${range(8).map(i => `<circle cx="${x - 39 + (i % 4) * 26}" cy="${86 + (i > 3 ? 26 : 0)}" r="9" fill="#fff8c9"/>`).join('')}`).join('')}
   <path d="M0 330q600-60 1200 0v130H0z" fill="#0b1445"/><path d="M0 346q600-60 1200 0v110H0z" fill="url(#crowd)"/>
   ${flag(60, 268, 'KAS', .62)}${flag(190, 262, 'GAM', .62, .5)}${flag(330, 256, 'SHI', .62, 1)}${flag(760, 214, 'KAW', .9, .3)}${flag(905, 230, 'CER', .8, .8)}${flag(1035, 236, 'VER', .75, 1.2)}
-  <rect y="430" width="1200" height="34" fill="#fff"/>${['俺たちの無敗', 'ALLEZ ALLEZ', '共に戦え', '38試合', '俺たちの無敗', '共に戦え'].map((t, i) => `<text x="${100 + i * 200}" y="455" text-anchor="middle" font-size="22" fill="${i % 2 ? '#0b1445' : '#f5331d'}" ${FONT}>${t}</text>`).join('')}
+  <rect y="430" width="1200" height="34" fill="#fff"/>${[BRAND.chant, 'ALLEZ ALLEZ', '共に戦え', '38試合', BRAND.chant, '共に戦え'].map((t, i) => `<text x="${100 + i * 200}" y="455" text-anchor="middle" font-size="22" fill="${i % 2 ? '#0b1445' : '#f5331d'}" ${FONT}>${t}</text>`).join('')}
   <rect y="464" width="1200" height="96" fill="#12a150"/>${range(6).map(i => `<path d="M${i * 200} 464h100l-30 96h-100z" fill="#0f9147"/>`).join('')}
   <ellipse cx="600" cy="548" rx="100" ry="9" fill="#0b6e35"/><g transform="translate(495 290) scale(.7)">${machineParts()}</g></svg>`;
 

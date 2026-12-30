@@ -17,7 +17,8 @@ Free Supabase projects can be paused after a quiet week. Restore it from the das
 
 ## Two games
 
-`/muhai/` is for patrons, `/muhai/open/` is free for everyone. Same code and rules, separate draws and leaderboards.
+`/muhai/` is for patrons, `/gachaleven/` is free for everyone. Same code and rules (the deploy step copies `muhai/*.js` and `style.css` into it), separate draws and leaderboards.
 
 - **Patrons** are listed in `muhai_patrons`. New ones get in with the link `/muhai/#join=CODE`, where CODE is the `join_code` row in `muhai_settings`. Change that value if the link leaks. To remove someone, delete their row.
 - **Guests:** each week's best open player who isn't a patron gets one week in the patrons' game. It happens by itself (`muhai_passes`).
+- **Sign-in on Gachaleven:** add its address to Supabase's Redirect URLs, then set `openSignIn: true` in `muhai/config.js`. Until then sign-in passes through `/muhai/` for a moment.

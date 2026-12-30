@@ -4,10 +4,9 @@ import { handle, act, newRun, view, dayOf, monday, rulesFor, RULES, Oops } from 
 import { LOOK, defs, shirt, machine, hero, scenes, map } from './art.js';
 import { CONFIG } from './config.js';
 import { seasonImage } from './image.js';
+import { OPEN, BRAND } from './brand.js';
 
-// The same page runs both games. muhai/open/ is the public one.
-const OPEN = document.documentElement.dataset.game === 'open';
-const HOME = new URL('.', import.meta.url).href; // the patrons' page, and the only address Discord sign-in returns to
+const HERE = new URL('.', import.meta.url).href;
 
 const $ = s => document.querySelector(s);
 const app = $('#app');
@@ -111,13 +110,13 @@ const privacy = '<p class="small" style="margin-top:10px">We keep your Discord n
 const prize = () => (weekNo() < 7 ? 'Each week’s top player who isn’t already a patron gets into the patrons’ game the week after, where there’s a weekly prize.' : 'It’s the last week of the winter, so this one is for bragging rights.');
 const box = (h, p, b, more = '') => `<section class="band deep"><div class="wrap comp"><div><h2>${h}</h2><p style="margin:12px 0 18px;max-width:34em">${p}</p>${b}${more}</div></div></section>`;
 function competition() {
-  const go = '<button class="go" data-a="signin">Sign in with Discord</button>', free = '<a class="go" href="open/">Play Muhai Open</a>';
+  const go = '<button class="go" data-a="signin">Sign in with Discord</button>', free = '<a class="go" href="../gachaleven/">Play Gachaleven</a>';
   if (!signedIn()) return !members() ? '' : OPEN ? box('Free to play, open to everyone', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${prize()} ${season()}`, go, privacy)
-    : box('Patrons only', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${season()}`, go, `<p style="margin-top:14px">Not a patron? <a href="open/">Muhai Open is free</a>, and the best player each week gets a week in here.</p>${privacy}`);
-  if (ui.me.locked) return box('This one’s for patrons', 'Already a patron? Open the link from the patrons’ Discord channel and you’re in. If not, Muhai Open is the same game, free for everyone. Finish the week as its top player who isn’t a patron and you get the next week in here.', free, `<p style="margin-top:14px"><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></p>`);
-  const pass = OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You won last week, so you’re in the patrons’ game this week. <a href="../">Go and play it</a>. You can still play here too.</p>'
-    : !OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You won Muhai Open, so you’re in with the patrons until the end of this week. Good luck.</p>'
-    : !OPEN && ui.me.through?.length ? `<p class="note">This week’s guest from Muhai Open: <b>${ui.me.through.map(esc).join(' and ')}</b></p>` : '';
+    : box('Patrons only', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${season()}`, go, `<p style="margin-top:14px">Not a patron? <a href="../gachaleven/">Gachaleven is free</a>, and the best player each week gets a week in here.</p>${privacy}`);
+  if (ui.me.locked) return box('This one’s for patrons', 'Already a patron? Open the link from the patrons’ Discord channel and you’re in. If not, Gachaleven is the same game, free for everyone. Finish the week as its top player who isn’t a patron and you get the next week in here.', free, `<p style="margin-top:14px"><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></p>`);
+  const pass = OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You won last week, so you’re in the patrons’ game this week. <a href="../muhai/">Go and play it</a>. You can still play here too.</p>'
+    : !OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You won Gachaleven, so you’re in with the patrons until the end of this week. Good luck.</p>'
+    : !OPEN && ui.me.through?.length ? `<p class="note">This week’s guest from Gachaleven: <b>${ui.me.through.map(esc).join(' and ')}</b></p>` : '';
   const t = ui.me.week, all = ui.me.total;
   return `<section class="band deep"><div class="wrap"><div class="head"><h2>Leaderboard</h2><p>${season()}</p></div>${pass}
     <div class="comp">${board()}<div class="side"><div class="panel"><p class="small">Your week</p><p class="total">${t ? t.pts : 0}<span> pts</span></p><p>${t ? `${Game.ord(t.place)} after ${t.played} season${t.played === 1 ? '' : 's'}` : 'Finish a season to get on the board'}</p>${all ? `<p class="small" style="margin-top:8px">${beta() ? 'Beta' : 'All winter'}: <b>${all.pts} pts</b>, ${Game.ord(all.place)}</p>` : ''}</div>
@@ -132,8 +131,8 @@ function dotInfo(games) {
 }
 function home() {
   const m = ui.me, gate = (members() && !signedIn()) || m.locked, left = (m.draws || []).filter(d => d.status !== 'done').length;
-  return `<section class="hero">${hero()}<div><div class="wrap" style="position:static"><h1 tabindex="-1">無敗</h1></div></div></section>
-  <section class="band"><div class="wrap"><p class="lead">Muhai means unbeaten. Draft an XI from the gacha machine and get through 38 J1 games without losing.</p>${gate ? '' : `<div class="head"><h2>Today’s three draws</h2><p>${left ? `${left} left today.` : 'All done for today.'} New ones at midnight in Japan (3pm UK).</p></div>
+  return `<section class="hero">${hero()}<div><div class="wrap" style="position:static"><h1 tabindex="-1" class="${OPEN ? 'long' : ''}">${BRAND.h1}</h1></div></div></section>
+  <section class="band"><div class="wrap"><p class="lead">${BRAND.lead}</p>${gate ? '' : `<div class="head"><h2>Today’s three draws</h2><p>${left ? `${left} left today.` : 'All done for today.'} New ones at midnight in Japan (3pm UK).</p></div>
     <div class="tickets">${m.draws.map(ticket).join('')}</div>
     <div class="opts"><label>Formation<select id="shape">${Object.keys(Game.SHAPES).map(s => `<option ${s === S.shape ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label class="check"><input type="checkbox" id="blind" ${S.blind ? 'checked' : ''}>Hide ratings (hard mode)</label></div>`}</div></section>
   ${competition()}
@@ -216,7 +215,7 @@ function lineupText() {
   const r = ui.run, hide = ui.mode === 'day' ? '||' : '', link = Game.links(r.xi);
   const rows = [['FWD', '🔴'], ['MID', '🟡'], ['DEF', '🔵'], ['GK', '🟠']].map(([q, dot]) => `${dot} **${q}** ${r.xi.filter(p => p.q === q).map(p => `${p.n} (${p.r})`).join(', ')}`);
   if (link.bonus) rows.push(`🔗 Club links +${link.bonus}: ${link.groups.map(g => `${clubName(g[0].k)} ×${g.length}`).join(', ')}`);
-  return [`無敗 **MUHAI lineup** · ${label()} · ${r.shape}`, `${clubName(r.club)}: ${r.s.w}W ${r.s.d}D ${r.s.l}L · **${r.s.pts} pts**`, hide + rows.join('\n') + hide].join('\n');
+  return [`**${BRAND.tag} lineup** · ${label()} · ${r.shape}`, `${clubName(r.club)}: ${r.s.w}W ${r.s.d}D ${r.s.l}L · **${r.s.pts} pts**`, hide + rows.join('\n') + hide].join('\n');
 }
 async function copyOut(t, rows) {
   const ok = await copy(t);
@@ -235,7 +234,7 @@ async function showImage(msg) {
   ui.out = `<p style="margin-top:12px">${msg}${ui.mode === 'day' ? ' It shows your XI, so mark it as a spoiler in Discord.' : ''}</p><img src="${shot.url}" class="shot" alt="Your season: result, all 38 scores and your XI">`;
   draw();
 }
-const imageName = () => `${ui.mode === 'day' ? 'SPOILER_' : ''}muhai-${label().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`; // Discord hides files that start with SPOILER_
+const imageName = () => `${ui.mode === 'day' ? 'SPOILER_' : ''}${BRAND.file}-${label().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`; // Discord hides files that start with SPOILER_
 const on = {
   saveimg: async () => {
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await picture()), download: imageName() });
@@ -256,7 +255,7 @@ const on = {
   jump: () => { ui.shown = 38; draw(true); },
   resume: () => show(freeView(), 'free'),
   again: () => startFree(ui.run.club, newSeed()),
-  share: () => { const r = ui.run; return copyOut(Game.share(r.s, r.club, label(), r.table.findIndex(x => x.id === r.club) + 1) + (OPEN ? `\nPlay free: ${HOME}open/` : ''), OPEN ? 8 : 7); },
+  share: () => { const r = ui.run; return copyOut(Game.share(r.s, r.club, label(), r.table.findIndex(x => x.id === r.club) + 1).replace('無敗 MUHAI', BRAND.tag) + (OPEN ? `\nPlay free: ${HERE}` : ''), OPEN ? 8 : 7); },
   lineup: () => copyOut(lineupText(), 9),
   span: b => { ui.span = b.dataset.k; return loadBoard(); },
   dot: b => { ui.dot = b.dataset.id; app.querySelectorAll('.dot').forEach(d => d.classList.toggle('sel', d === b)); $('#dot').innerHTML = dotInfo(ui.page === 'run' ? ui.run.s.games.slice(0, ui.shown) : null); },
@@ -264,7 +263,7 @@ const on = {
   signin: async () => {
     if (CONFIG.demo) { demoIn = true; write('muhai.demo', true); guest = null; return goHome(); }
     write('muhai.back', OPEN);
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: HOME, scopes: 'identify' } });
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: OPEN && !CONFIG.openSignIn ? new URL('../muhai/', HERE).href : HERE, scopes: 'identify' } });
     if (error) throw new Oops('Discord sign-in didn’t start. Try again');
   },
   signout: async () => { if (session) await sb.auth.signOut(); session = null; demoIn = false; write('muhai.demo', false); guest = null; return goHome(); },
@@ -288,10 +287,10 @@ document.addEventListener('keydown', e => { const d = e.target.closest?.('.dot')
 document.addEventListener('submit', e => { e.preventDefault(); const f = e.target; run(() => forms[f.dataset.f](new FormData(f))); });
 document.addEventListener('change', e => { if (e.target.id === 'shape') S.shape = e.target.value; else if (e.target.id === 'blind') S.blind = e.target.checked; else return; save(); });
 
-// Discord always returns to the patrons' page, so pass open players straight on.
+// Until Supabase allows the public address (CONFIG.openSignIn), Discord returns to the patrons' page, which passes public players straight on.
 const returning = /[#&?](code|access_token|error)=/.test(location.search + location.hash);
-const passOn = !OPEN && returning && read('muhai.back', false);
-if (passOn) { write('muhai.back', false); location.replace(HOME + 'open/' + location.search + location.hash); }
+const passOn = !OPEN && returning && read('muhai.back', false); // index.html is already sending them there
+if (!passOn) write('muhai.back', false);
 // The patrons' link ends in #join=CODE. Keep it until they've signed in.
 const invite = !OPEN && location.hash.match(/^#join=([\w-]+)$/);
 if (invite) { write('muhai.join', invite[1]); history.replaceState(null, '', location.pathname); }

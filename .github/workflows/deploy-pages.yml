@@ -29,6 +29,8 @@ jobs:
           cp index.html style.css engine.js app.js _site/
           cp data/players.json data/fixtures.json _site/data/
           cp -r muhai _site/muhai
+          cp -r gachaleven _site/gachaleven
+          cp muhai/*.js muhai/style.css _site/gachaleven/
           cp data/stats_index.json _site/data/ 2>/dev/null || true
           cp data/stats_gw*.csv _site/data/ 2>/dev/null || true
       - uses: actions/upload-pages-artifact@v3

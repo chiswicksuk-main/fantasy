@@ -1,4 +1,5 @@
 // Draws a finished season as one picture (1080 x 1640 PNG) to save or paste into Discord.
+import { BRAND } from './brand.js';
 import { Game } from './engine.js';
 import { defs, shirt, scenes, LOOK } from './art.js';
 
@@ -67,6 +68,6 @@ export async function seasonImage(r, label) {
   const first = r.s.games.find(m => m.res === 'L'), [star] = r.s.scorers;
   text(first ? `First defeat: MW${first.mw}, ${first.opp} (${first.home ? 'H' : 'A'}) ${first.f}-${first.g}` : 'Nobody beat this team', 48, 1532, `900 30px ${TEXT}`, '#fff', 'left', W - 96);
   text([star && `Top scorer: ${star[0]}, ${star[1]}`, `Goals ${r.s.gf}-${r.s.ga}`].filter(Boolean).join('  ·  '), 48, 1582, `700 27px ${TEXT}`, '#d3dbff', 'left', 640);
-  text('無敗 MUHAI', W - 48, 1590, `42px ${BIG}`, '#ffe03d', 'right');
+  text(BRAND.tag, W - 48, 1590, `42px ${BIG}`, '#ffe03d', 'right');
   return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('no image'))), 'image/png'));
 }

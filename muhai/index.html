@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Public players coming back from Discord go straight to their own page, before anything shows here.
+try { if (/[#&?](code|access_token|error)=/.test(location.search + location.hash) && localStorage.getItem('muhai.back') === 'true') { document.documentElement.hidden = true; location.replace('../gachaleven/' + location.search + location.hash); } } catch (e) {}
+</script>
 <title>Muhai: go unbeaten in J1</title>
 <meta name="claude:search" content="Muhai (無敗, unbeaten) is a J League spin-and-draft football game in the style of 38-0. Turn a gacha machine, draft an XI from real 2019-2026 J.League Best XI winners and current J1 squads, then play a 38-match season. Three draws a day, a cumulative leaderboard, a map of Japan, and illustrated stadium scenes in cobalt and yellow.">
 <meta name="robots" content="noindex">

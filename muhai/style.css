@@ -83,4 +83,4 @@ textarea{width:100%;border:2px solid var(--ink);border-radius:10px;padding:10px;
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 a.go{display:inline-flex;min-height:46px;padding:8px 18px;border-radius:10px;font-weight:900;align-items:center;text-decoration:none}.comp a:not(.go),.note a{color:inherit;font-weight:700;text-underline-offset:3px}.note{margin-bottom:16px;font-weight:700}
-h1.long{font-size:clamp(44px,12.5vw,120px)!important}
+h1.long{font-size:clamp(40px,11vw,80px)!important;color:var(--yel)}

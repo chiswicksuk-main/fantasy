@@ -88,9 +88,9 @@ function season() {
 }
 // The public one-day special, in the viewer's own time.
 const at = ms => new Date(ms).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-const opens = Date.parse(EVENT.day + 'T00:00:00+09:00'), closes = opens + 864e5;
-const special = () => ({ soon: `It opens ${at(opens)} and closes ${at(closes)}, your time.`, live: `It closes ${at(closes)}, your time.`, over: 'The special has finished. Thanks for playing.' }[phase()]);
-const phase = () => ui.me.phase || (ui.me.day < EVENT.day ? 'soon' : ui.me.day === EVENT.day ? 'live' : 'over');
+const opens = Date.parse(EVENT.day + 'T00:00:00+09:00'), closes = Date.parse(EVENT.closes), places = Date.parse(EVENT.week + 'T00:00:00+09:00');
+const special = () => ({ soon: `It opens ${at(opens)} and closes ${at(closes)}, your time.`, live: `It closes ${at(closes)}, your time. Finish your season before then or it won’t count.`, over: ui.me.day < EVENT.week ? `That’s it, the special has finished. The top three get confirmed ${at(places)}, your time.` : 'The special has finished. Thanks for playing.' }[phase()]);
+const phase = () => ui.me.phase || (Date.now() >= closes ? 'over' : ui.me.day < EVENT.day ? 'soon' : 'live');
 const names = a => a.map(esc).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const weekNo = () => Math.floor((Date.parse(monday(ui.me.day)) - Date.parse(RULES.start)) / 6048e5) + 1;
 // A week closes at midnight in Japan after its Sunday (or after the last day of the season).
@@ -119,7 +119,7 @@ function competition() {
   if (!signedIn()) return !members() ? '' : OPEN ? box('One day. One draw. Top three go through', `${phase() === 'over' ? '' : `It’s free and open to everyone. Sign in with Discord and you get one go at it. ${prize} `}${special()}`, go, privacy)
     : box('Patrons only', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${season()}`, go, `${phase() === 'over' ? '' : '<p style="margin-top:14px">Not a patron? <a href="../gachaleven/">Gachaleven is a free one-day special</a>, and the top three get in here.</p>'}${privacy}`);
   if (ui.me.locked) return box('This one’s for patrons', 'Already a patron? Open the link from the patrons’ Discord channel and you’re in. ' + (phase() === 'over' ? '' : 'If not, Gachaleven is a free one-day special of the same game, and its top three get in here.'), phase() === 'over' ? '' : free, `<p style="margin-top:14px"><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></p>`);
-  const pass = OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You finished in the top three, so you’re in the patrons’ game for the rest of the week. <a href="../muhai/">Go and play it</a>.</p>'
+  const pass = OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You finished in the top three, so you’re in the patrons’ game this week. <a href="../muhai/">Go and play it</a>.</p>'
     : !OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You finished in the top three on Gachaleven, so you’re in with the patrons until the end of this week. Good luck.</p>'
     : !OPEN && ui.me.through?.length ? `<p class="note">This week’s guests from Gachaleven: <b>${names(ui.me.through)}</b></p>` : '';
   const t = ui.me.week, all = ui.me.total;

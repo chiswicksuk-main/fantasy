@@ -20,5 +20,5 @@ Free Supabase projects can be paused after a quiet week. Restore it from the das
 `/muhai/` is for patrons, `/gachaleven/` is free for everyone. Same code and rules (the deploy step copies `muhai/*.js` and `style.css` into it), separate draws and leaderboards.
 
 - **Patrons** are listed in `muhai_patrons`. New ones get in with the link `/muhai/#join=CODE`, where CODE is the `join_code` row in `muhai_settings`. Change that value if the link leaks. To remove someone, delete their row.
-- **Gachaleven is a one-day special**, set by `EVENT` in `muhai/core.js` (day, draws, winners). When it ends, its top three non-patrons get into the patrons' game for the rest of that week by themselves (`muhai_passes`).
+- **Gachaleven is a one-off special**, set by `EVENT` in `muhai/core.js`. Its top three non-patrons get into the patrons' game by themselves for the week in `EVENT.week` (`muhai_passes`). To drop a cheat, tick `hidden` on `muhai_players` before that week starts and the next player moves up.
 - **Sign-in on Gachaleven:** add its address to Supabase's Redirect URLs, then set `openSignIn: true` in `muhai/config.js`. Until then sign-in passes through `/muhai/` for a moment.

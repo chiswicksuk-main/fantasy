@@ -6,9 +6,9 @@ import { Game } from './engine.js';
 // Finished seasons from `beta` until the day before `start` go on a separate beta table.
 export const RULES = { draws: 3, beta: '2026-12-20', start: '2026-12-28', end: '2027-02-12' };
 
-// The public game is a one-day special: one draw each, and the best `winners` non-patrons join the patrons' game
-// for the rest of that week. The day runs midnight to midnight in Japan, so 3pm to 3pm in the UK.
-export const EVENT = { day: '2027-01-04', draws: 1, winners: 3 };
+// The public game is a one-off special: one draw each on one Japan day, shut at `closes`. The best `winners` non-patrons
+// then get the patrons' week that starts on `week`. Anyone hidden before that week starts misses out and the next one gets it.
+export const EVENT = { day: '2027-01-03', closes: '2027-01-03T12:00:00Z', week: '2027-01-04', draws: 1, winners: 3 };
 
 export class Oops extends Error {}
 const need = (ok, msg) => { if (!ok) throw new Oops(msg); };
@@ -71,7 +71,7 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
     last: [shift(mon, -7), clip(shift(mon, -1))],
     all: day < RULES.start ? [RULES.beta, shift(RULES.start, -1)] : [RULES.start, RULES.end],
   };
-  const open = store.game === 'open', over = day > EVENT.day, live = !open || day === EVENT.day, count = open ? EVENT.draws : RULES.draws;
+  const open = store.game === 'open', over = now >= Date.parse(EVENT.closes), live = !open || (day === EVENT.day && !over), count = open ? EVENT.draws : RULES.draws;
   if (open) for (const k in span) span[k] = [EVENT.day, EVENT.day];
   const deal = async n => {
     const seed = store.seed ? store.seed(day, n) : secret();
@@ -80,9 +80,9 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
   // The patrons' game is for patrons and the special's winners. Guests on their own device can play anything.
   const access = async () => {
     if (!store.access) return { pass: 'patron', through: [] };
-    const week = monday(EVENT.day), now = mon === week;
-    const r = await store.access(user.id, open && over ? week : mon, EVENT.day, EVENT.day, over && (open || now) ? EVENT.winners : 0);
-    return { ...r, pass: r.pass === 'guest' && !now ? null : r.pass };
+    const week = EVENT.week, on = mon === week, due = day >= week;
+    const r = await store.access(user.id, open && due ? week : mon, EVENT.day, EVENT.day, due && (open || on) ? EVENT.winners : 0);
+    return { ...r, pass: r.pass === 'guest' && !on ? null : r.pass };
   };
   const me = async () => {
     const player = await store.player(user), { pass, through } = await access();

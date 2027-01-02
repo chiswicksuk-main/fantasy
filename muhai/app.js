@@ -1,6 +1,6 @@
 import { DATA } from './data.js';
 import { Game } from './engine.js';
-import { handle, act, newRun, view, dayOf, monday, rulesFor, RULES, Oops } from './core.js';
+import { handle, act, newRun, view, dayOf, monday, rulesFor, RULES, EVENT, Oops } from './core.js';
 import { LOOK, defs, shirt, machine, hero, scenes, map } from './art.js';
 import { CONFIG } from './config.js';
 import { seasonImage } from './image.js';
@@ -86,6 +86,12 @@ function season() {
   if (d > RULES.end) return 'The winter competition has finished. J1 is back!';
   return `Week ${weekNo()} of 7. Ends ${weekEnd()} your time${weekNo() < 7 ? ', then a new week starts from zero' : ', the day before J1 restarts'}.`;
 }
+// The public one-day special, in the viewer's own time.
+const at = ms => new Date(ms).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+const opens = Date.parse(EVENT.day + 'T00:00:00+09:00'), closes = opens + 864e5;
+const special = () => ({ soon: `It opens ${at(opens)} and closes ${at(closes)}, your time.`, live: `It closes ${at(closes)}, your time.`, over: 'The special has finished. Thanks for playing.' }[phase()]);
+const phase = () => ui.me.phase || (ui.me.day < EVENT.day ? 'soon' : ui.me.day === EVENT.day ? 'live' : 'over');
+const names = a => a.map(esc).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const weekNo = () => Math.floor((Date.parse(monday(ui.me.day)) - Date.parse(RULES.start)) / 6048e5) + 1;
 // A week closes at midnight in Japan after its Sunday (or after the last day of the season).
 function weekEnd() {
@@ -99,29 +105,28 @@ function ticket(d) {
 const beta = () => ui.me.day < RULES.start;
 function board() {
   const spans = [['week', 'This week'], ...(!beta() && weekNo() > 1 ? [['last', 'Last week']] : []), ['today', 'Today'], ['all', beta() ? 'Beta' : 'All winter']], rows = ui.rows;
-  const through = OPEN && ui.me.through?.length ? ` Through to the patrons’ game this week: <b>${ui.me.through.map(esc).join(' and ')}</b>.` : '';
-  const won = ui.span === 'last' && rows ? rows.filter(r => r.place === 1).map(r => esc(r.name)).join(' and ') : '';
-  return `<div class="panel"><div class="tabs">${spans.map(([k, t]) => `<button data-a="span" data-k="${k}" class="${ui.span === k ? 'on' : ''}" aria-pressed="${ui.span === k}">${t}</button>`).join('')}</div>
-    ${won ? `<p style="margin-bottom:8px">🏆 Week ${weekNo() - 1} winner: <b>${won}</b>.${through}</p>` : ''}${!rows ? '<p>Loading the table…</p>' : rows.length ? `<table><thead><tr><th>#</th><th>Player</th><th class="n">Played</th><th class="n">Avg</th><th class="n opt">Unbeaten</th><th class="n">Pts</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n">${r.played}</td><td class="n">${(r.pts / r.played).toFixed(1)}</td><td class="n opt">${r.unbeaten}</td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>` : '<p>Nobody has finished a season yet. Be first.</p>'}
+  const won = !OPEN && ui.span === 'last' && rows ? rows.filter(r => r.place === 1).map(r => esc(r.name)).join(' and ') : '';
+  return `<div class="panel">${OPEN ? '' : `<div class="tabs">${spans.map(([k, t]) => `<button data-a="span" data-k="${k}" class="${ui.span === k ? 'on' : ''}" aria-pressed="${ui.span === k}">${t}</button>`).join('')}</div>`}
+    ${OPEN && ui.me.through?.length ? `<p style="margin-bottom:8px">🏆 Through to the patrons’ game: <b>${names(ui.me.through)}</b></p>` : ''}${won ? `<p style="margin-bottom:8px">🏆 Week ${weekNo() - 1} winner: <b>${won}</b></p>` : ''}${!rows ? '<p>Loading the table…</p>' : rows.length ? `<table><thead><tr><th>#</th><th>Player</th><th class="n">Played</th><th class="n">Avg</th><th class="n opt">Unbeaten</th><th class="n">Pts</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.place}</td><td>${esc(r.name)}</td><td class="n">${r.played}</td><td class="n">${(r.pts / r.played).toFixed(1)}</td><td class="n opt">${r.unbeaten}</td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>` : `<p>${OPEN && phase() === 'soon' ? 'The table starts empty when the special opens.' : 'Nobody has finished a season yet. Be first.'}</p>`}
     ${CONFIG.demo ? '<p class="small" style="margin-top:10px">Preview: the other players here are made up.</p>' : ''}</div>`;
 }
 const members = () => online || CONFIG.demo;
 const privacy = '<p class="small" style="margin-top:10px">We keep your Discord name, email and picture link for sign-in, plus your results. Only your name and scores show on the leaderboard. You can delete everything from this page.</p>';
-const prize = () => (weekNo() < 7 ? 'Each week’s top player who isn’t already a patron gets into the patrons’ game the week after, where there’s a weekly prize.' : 'It’s the last week of the winter, so this one is for bragging rights.');
+const prize = 'The top three who aren’t already patrons get into the patrons’ game, where the prizes are.';
 const box = (h, p, b, more = '') => `<section class="band deep"><div class="wrap comp"><div><h2>${h}</h2><p style="margin:12px 0 18px;max-width:34em">${p}</p>${b}${more}</div></div></section>`;
 function competition() {
   const go = '<button class="go" data-a="signin">Sign in with Discord</button>', free = '<a class="go" href="../gachaleven/">Play Gachaleven</a>';
-  if (!signedIn()) return !members() ? '' : OPEN ? box('Free to play, open to everyone', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${prize()} ${season()}`, go, privacy)
-    : box('Patrons only', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${season()}`, go, `<p style="margin-top:14px">Not a patron? <a href="../gachaleven/">Gachaleven is free</a>, and the best player each week gets a week in here.</p>${privacy}`);
-  if (ui.me.locked) return box('This one’s for patrons', 'Already a patron? Open the link from the patrons’ Discord channel and you’re in. If not, Gachaleven is the same game, free for everyone. Finish the week as its top player who isn’t a patron and you get the next week in here.', free, `<p style="margin-top:14px"><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></p>`);
-  const pass = OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You won last week, so you’re in the patrons’ game this week. <a href="../muhai/">Go and play it</a>. You can still play here too.</p>'
-    : !OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You won Gachaleven, so you’re in with the patrons until the end of this week. Good luck.</p>'
-    : !OPEN && ui.me.through?.length ? `<p class="note">This week’s guest from Gachaleven: <b>${ui.me.through.map(esc).join(' and ')}</b></p>` : '';
+  if (!signedIn()) return !members() ? '' : OPEN ? box('One day. One draw. Top three go through', `${phase() === 'over' ? '' : `It’s free and open to everyone. Sign in with Discord and you get one go at it. ${prize} `}${special()}`, go, privacy)
+    : box('Patrons only', `Sign in with Discord to play. You get three draws a day, and every point you win counts towards that week’s leaderboard. ${season()}`, go, `${phase() === 'over' ? '' : '<p style="margin-top:14px">Not a patron? <a href="../gachaleven/">Gachaleven is a free one-day special</a>, and the top three get in here.</p>'}${privacy}`);
+  if (ui.me.locked) return box('This one’s for patrons', 'Already a patron? Open the link from the patrons’ Discord channel and you’re in. ' + (phase() === 'over' ? '' : 'If not, Gachaleven is a free one-day special of the same game, and its top three get in here.'), phase() === 'over' ? '' : free, `<p style="margin-top:14px"><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></p>`);
+  const pass = OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You finished in the top three, so you’re in the patrons’ game for the rest of the week. <a href="../muhai/">Go and play it</a>.</p>'
+    : !OPEN && ui.me.pass === 'guest' ? '<p class="note">🏆 You finished in the top three on Gachaleven, so you’re in with the patrons until the end of this week. Good luck.</p>'
+    : !OPEN && ui.me.through?.length ? `<p class="note">This week’s guests from Gachaleven: <b>${names(ui.me.through)}</b></p>` : '';
   const t = ui.me.week, all = ui.me.total;
-  return `<section class="band deep"><div class="wrap"><div class="head"><h2>Leaderboard</h2><p>${season()}</p></div>${pass}
-    <div class="comp">${board()}<div class="side"><div class="panel"><p class="small">Your week</p><p class="total">${t ? t.pts : 0}<span> pts</span></p><p>${t ? `${Game.ord(t.place)} after ${t.played} season${t.played === 1 ? '' : 's'}` : 'Finish a season to get on the board'}</p>${all ? `<p class="small" style="margin-top:8px">${beta() ? 'Beta' : 'All winter'}: <b>${all.pts} pts</b>, ${Game.ord(all.place)}</p>` : ''}</div>
+  return `<section class="band deep"><div class="wrap"><div class="head"><h2>Leaderboard</h2><p>${OPEN ? special() : season()}</p></div>${pass}
+    <div class="comp">${board()}<div class="side"><div class="panel"><p class="small">${OPEN ? 'Your score' : 'Your week'}</p><p class="total">${t ? t.pts : 0}<span> pts</span></p><p>${t ? (OPEN ? Game.ord(t.place) : `${Game.ord(t.place)} after ${t.played} season${t.played === 1 ? '' : 's'}`) : 'Finish a season to get on the board'}</p>${all && !OPEN ? `<p class="small" style="margin-top:8px">${beta() ? 'Beta' : 'All winter'}: <b>${all.pts} pts</b>, ${Game.ord(all.place)}</p>` : ''}</div>
       <form class="panel" data-f="name"><div class="row"><label>Your name in the table<input type="text" name="name" id="pname" value="${esc(ui.me.name)}" maxlength="24" required></label><button class="alt">Save</button></div><button type="button" class="text" data-a="forget">${ui.confirm === 'forget' ? 'This can’t be undone. Tap again' : 'Delete my account and results'}</button></form>
-      <p class="small">Every season you finish adds its points to your week. ${OPEN ? prize() : 'The weekly table decides the prize, and All winter keeps everything added up.'} Level on points? Most unbeaten seasons, then goal difference.</p></div></div></div></section>`;
+      <p class="small">${OPEN ? prize : 'Every season you finish adds its points to your week. The weekly table decides the prize, and All winter keeps everything added up.'} Level on points? ${OPEN ? 'Goal difference decides it.' : 'Most unbeaten seasons, then goal difference.'}</p></div></div></div></section>`;
 }
 function dotInfo(games) {
   const id = ui.dot, l = LOOK[id];
@@ -132,7 +137,7 @@ function dotInfo(games) {
 function home() {
   const m = ui.me, gate = (members() && !signedIn()) || m.locked, left = (m.draws || []).filter(d => d.status !== 'done').length;
   return `<section class="hero">${hero()}<div><div class="wrap" style="position:static"><h1 tabindex="-1" class="${OPEN ? 'long' : ''}">${BRAND.h1}</h1></div></div></section>
-  <section class="band"><div class="wrap"><p class="lead">${BRAND.lead}</p>${gate ? '' : `<div class="head"><h2>Today’s three draws</h2><p>${left ? `${left} left today.` : 'All done for today.'} New ones at midnight in Japan (3pm UK).</p></div>
+  <section class="band"><div class="wrap"><p class="lead">${BRAND.lead}</p>${gate ? '' : OPEN && phase() !== 'live' ? `<div class="head"><h2>${phase() === 'soon' ? 'One day. One draw. Opening soon' : 'The special has finished'}</h2></div><p>${phase() === 'soon' ? `${special()} Get some practice in with free play below.` : 'You can still have a go on free play below.'}</p>` : `<div class="head">${OPEN ? `<h2>Your one draw</h2><p>${left ? 'One chance, so make it count.' : 'That’s you done. Good luck.'}</p>` : `<h2>Today’s three draws</h2><p>${left ? `${left} left today.` : 'All done for today.'} New ones at midnight in Japan (3pm UK).</p>`}</div>
     <div class="tickets">${m.draws.map(ticket).join('')}</div>
     <div class="opts"><label>Formation<select id="shape">${Object.keys(Game.SHAPES).map(s => `<option ${s === S.shape ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label class="check"><input type="checkbox" id="blind" ${S.blind ? 'checked' : ''}>Hide ratings (hard mode)</label></div>`}</div></section>
   ${competition()}
@@ -165,7 +170,7 @@ function result() {
   if (all && !ui.rep) ui.rep = Game.replays(r.xi, r.club);
   const clean = s.games.filter(m => !m.g).length;
   return `${all ? `<div class="frame">${scenes[v[2]]()}</div>` : ''}${sub(r)}<div class="wrap res"><section>
-    <h1 class="kan" tabindex="-1" lang="ja">${all ? v[0] : `MW${k}`}</h1><p style="font-size:19px;font-weight:700;margin-top:8px">${all ? v[1] + (ui.mode === 'day' && signedIn() ? ` That’s ${s.pts} points on your week.` : '') : first ? 'The run is over. Keep going.' : 'Still unbeaten…'}</p>
+    <h1 class="kan" tabindex="-1" lang="ja">${all ? v[0] : `MW${k}`}</h1><p style="font-size:19px;font-weight:700;margin-top:8px">${all ? v[1] + (ui.mode === 'day' && signedIn() ? ` That’s ${s.pts} points ${OPEN ? 'on the board' : 'on your week'}.` : '') : first ? 'The run is over. Keep going.' : 'Still unbeaten…'}</p>
     <div class="rec"><span><b>${c('W')}</b>won</span><span><b>${c('D')}</b>drawn</span><span><b>${c('L')}</b>lost</span><span><b>${3 * c('W') + c('D')}</b>pts</span></div>
     ${!all && last ? `<div class="now">${shirt(last.id)}<span><b>${esc(last.opp)}</b> (${last.home ? 'H' : 'A'})<br><span class="small">${last.home ? 'At home' : `${LOOK[last.id][4]}, ${LOOK[last.id][5]}`}</span></span><span class="big">${last.f}-${last.g}</span></div>` : ''}
     <div class="grid">${s.games.map((m, i) => (i < k ? `<div class="g ${m.res}" title="MW${m.mw} ${esc(m.opp)} (${m.home ? 'H' : 'A'})">${m.f}-${m.g}</div>` : '<div class="g"></div>')).join('')}</div>

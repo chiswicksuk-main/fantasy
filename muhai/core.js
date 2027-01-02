@@ -6,6 +6,10 @@ import { Game } from './engine.js';
 // Finished seasons from `beta` until the day before `start` go on a separate beta table.
 export const RULES = { draws: 3, beta: '2026-12-20', start: '2026-12-28', end: '2027-02-12' };
 
+// The public game is a one-day special: one draw each, and the best `winners` non-patrons join the patrons' game
+// for the rest of that week. The day runs midnight to midnight in Japan, so 3pm to 3pm in the UK.
+export const EVENT = { day: '2027-01-04', draws: 1, winners: 3 };
+
 export class Oops extends Error {}
 const need = (ok, msg) => { if (!ok) throw new Oops(msg); };
 
@@ -67,32 +71,40 @@ export async function handle(store, user, action, a = {}, now = Date.now()) {
     last: [shift(mon, -7), clip(shift(mon, -1))],
     all: day < RULES.start ? [RULES.beta, shift(RULES.start, -1)] : [RULES.start, RULES.end],
   };
+  const open = store.game === 'open', over = day > EVENT.day, live = !open || day === EVENT.day, count = open ? EVENT.draws : RULES.draws;
+  if (open) for (const k in span) span[k] = [EVENT.day, EVENT.day];
   const deal = async n => {
     const seed = store.seed ? store.seed(day, n) : secret();
     return store.draw(day, n, seed, DATA.clubs[Math.floor(Game.rng('club/' + seed)() * 20)].id);
   };
-  // The patrons' game is for patrons and last week's open winner. Guests on their own device can play anything.
-  const access = () => (store.access ? store.access(user.id, mon, shift(mon, -7), shift(mon, -1)) : { pass: 'patron', through: [] });
+  // The patrons' game is for patrons and the special's winners. Guests on their own device can play anything.
+  const access = async () => {
+    if (!store.access) return { pass: 'patron', through: [] };
+    const week = monday(EVENT.day), now = mon === week;
+    const r = await store.access(user.id, open && over ? week : mon, EVENT.day, EVENT.day, over && (open || now) ? EVENT.winners : 0);
+    return { ...r, pass: r.pass === 'guest' && !now ? null : r.pass };
+  };
   const me = async () => {
     const player = await store.player(user), { pass, through } = await access();
     if (store.game !== 'open' && !pass) return { name: player.name, day, locked: true };
     const runs = await store.runs(user.id, day);
     const mine = async s => { const r = (await store.board(user.id, ...span[s])).find(x => x.me); return r && r.played ? { pts: r.pts, place: r.place, played: r.played } : null; };
     const draws = [];
-    for (let n = 1; n <= RULES.draws; n++) {
+    for (let n = 1; live && n <= count; n++) {
       const run = runs.find(x => x.n === n), d = await deal(n);
       const r = run?.done ? outcome(run.state) : null;
       draws.push({ n, club: d.club, status: run ? (run.done ? 'done' : 'open') : 'new', ...(r && { w: r.s.w, d: r.s.d, l: r.s.l, pts: r.s.pts, pos: r.table.findIndex(t => t.id === d.club) + 1 }) });
     }
-    return { name: player.name, day, draws, pass, through, week: await mine('week'), total: await mine('all') };
+    return { name: player.name, day, draws, ...(open && { phase: live ? 'live' : over ? 'over' : 'soon' }), pass, through, week: await mine('week'), total: await mine('all') };
   };
 
   if (action !== 'me' && action !== 'forget') await store.player(user);
   if (store.game !== 'open' && ['start', 'spin', 'skip', 'pick', 'board'].includes(action)) need((await access()).pass, 'This game is for patrons');
+  if (['start', 'spin', 'skip', 'pick'].includes(action)) need(live, over ? 'The special has finished' : 'The special hasn’t started yet');
   switch (action) {
     case 'me': return me();
     case 'start': {
-      need(Number.isInteger(a.n) && a.n >= 1 && a.n <= RULES.draws, 'No such draw');
+      need(Number.isInteger(a.n) && a.n >= 1 && a.n <= count, 'No such draw');
       const runs = await store.runs(user.id, day), old = runs.find(x => x.n === a.n);
       if (old) return view(old.state, a.n);
       need(runs.every(x => x.done), 'Finish the season you started first');
@@ -128,6 +140,6 @@ export const sqlStore = (rpc, game = 'patron') => ({
   board: (u, from, to) => rpc('muhai_board', { p_player: u, p_from: from, p_to: to, p_game: game }),
   rename: (u, n) => rpc('muhai_rename', { p_player: u, p_name: n }),
   forget: (u, day) => rpc('muhai_forget', { p_player: u, p_day: day }),
-  access: (u, week, from, to) => rpc('muhai_access', { p_player: u, p_week: week, p_from: from, p_to: to }),
+  access: (u, week, from, to, top) => rpc('muhai_access', { p_player: u, p_week: week, p_from: from, p_to: to, p_top: top }),
   join: (u, code) => rpc('muhai_join', { p_player: u, p_code: code }),
 });

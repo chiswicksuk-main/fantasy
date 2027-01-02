@@ -35,7 +35,7 @@ do $$ begin
   end if;
 end $$;
 
--- Who may play the patrons' game: patrons for good, and each week's best non-patron from the open game for one week.
+-- Who may play the patrons' game: patrons for good, and the best non-patrons from the open special for the rest of that week.
 do $$ begin
   if to_regclass('public.muhai_patrons') is null then
     create table muhai_patrons (player uuid primary key references muhai_players (id) on delete cascade, since timestamptz not null default now());
@@ -56,6 +56,7 @@ drop function if exists muhai_create(uuid, date, int, jsonb);
 drop function if exists muhai_save(uuid, date, int, int, jsonb, jsonb);
 drop function if exists muhai_board(uuid, date, date);
 drop function if exists muhai_forget(uuid);
+drop function if exists muhai_access(uuid, date, date, date);
 
 create or replace function muhai_player(p_id uuid, p_name text) returns json language plpgsql as $$
 declare v text; k int := 1;
@@ -127,17 +128,17 @@ begin
 end $$;
 
 -- Can this player use the patrons' game this week, and who came through from the open game?
--- The first call of a new week hands out the pass, from last week's finished open table.
-create or replace function muhai_access(p_player uuid, p_week date, p_from date, p_to date) returns json language plpgsql as $$
+-- The first call after the special hands out the passes, to the top p_top non-patrons on its table. 0 means none yet.
+create or replace function muhai_access(p_player uuid, p_week date, p_from date, p_to date, p_top int default 0) returns json language plpgsql as $$
 begin
-  if not exists (select 1 from muhai_passes where week = p_week) then
+  if p_top > 0 and not exists (select 1 from muhai_passes where week = p_week) then
     insert into muhai_passes (week, player)
     select p_week, player from (
       select r.player, rank() over (order by sum(r.pts) desc, count(*) filter (where r.l = 0) desc, sum(r.gd) desc) k
       from muhai_runs r join muhai_players p on p.id = r.player
       where r.done and r.game = 'open' and r.day between p_from and p_to and not p.hidden and r.player not in (select player from muhai_patrons)
       group by r.player) x
-    where k = 1 on conflict do nothing;
+    where k <= p_top on conflict do nothing;
   end if;
   return json_build_object(
     'pass', case when exists (select 1 from muhai_patrons where player = p_player) then 'patron' when exists (select 1 from muhai_passes where week = p_week and player = p_player) then 'guest' end,

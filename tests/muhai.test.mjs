@@ -137,26 +137,33 @@ test('competition on Postgres', { skip: !process.env.MUHAI_PG }, async () => {
   await assert.rejects(handle(st, b, 'forget', {}, mon), /played today/);
   await handle(st, b, 'forget', {}, T('2026-12-30'));
 
-  // The open game: same rules, its own draws and table, and a one-week pass for the best non-patron.
-  const [x, y] = [5, 6].map(n => ({ id: id(n), name: 'Open ' + n }));
-  for (const u of [x, y]) await db.query('insert into auth.users values ($1)', [u.id]);
-  const before = (await handle(st, a, 'board', { span: 'week' }, mon)).rows;
-  assert.equal((await handle(op, x, 'me', {}, mon)).draws.length, 3);
-  const pa = await play(a, 1, mon, op), px = await play(x, 1, mon, op); await play(x, 2, mon, op); await play(x, 3, mon, op); await play(y, 1, mon, op); await play(a, 2, mon, op); await play(a, 3, mon, op);
-  for (const d of ['2026-12-29', '2026-12-30']) for (const n of [1, 2, 3]) await play(a, n, T(d), op);
-  assert.notDeepEqual(pa.xi, day1[0].xi, 'different draws from the patrons game'); assert.deepEqual(pa.xi, px.xi);
-  assert.deepEqual((await handle(st, a, 'board', { span: 'week' }, mon)).rows, before, 'open seasons never touch the patrons table');
-  const ow = (await handle(op, x, 'board', { span: 'week' }, mon)).rows; assert.equal(ow.length, 3); assert.equal(ow[0].place, 1);
-  assert.ok(!ow[0].me, 'a patron is top of the open table');
-  assert.equal((await handle(st, x, 'me', {}, Date.parse('2027-01-03T14:59:00Z'))).locked, true);
-  const g = await handle(st, x, 'me', {}, Date.parse('2027-01-03T15:00:00Z'));
-  assert.equal(g.pass, 'guest', 'best non-patron gets in from 3pm on Sunday'); assert.deepEqual(g.through, ['Open 5']);
-  assert.equal((await handle(st, y, 'me', {}, T('2027-01-04'))).locked, true);
-  await play(x, 1, T('2027-01-05'));
-  await play(y, 1, T('2027-01-05'), op);
-  assert.equal((await handle(st, x, 'me', {}, T('2027-01-11'))).locked, true, 'the pass lasts one week');
-  assert.equal((await handle(st, y, 'me', {}, T('2027-01-11'))).pass, 'guest');
-  await assert.rejects(handle(st, y, 'forget', {}, T('2027-01-05')), /played today/, 'playing the open game counts too');
+  // The public special: one day, one draw, its own table, and the top three non-patrons join the patrons for the rest of the week.
+  const X = [4, 5, 6, 7, 8].map(n => ({ id: id(n), name: 'Open ' + n })), ev = T('2027-01-04');
+  for (const u of X) await db.query('insert into auth.users values ($1)', [u.id]);
+  await handle(op, X[0], 'me', {}, mon);
+  await db.query("insert into muhai_runs (player, day, n, state, done, w, d, l, pts, gd, game) values ($1, '2027-01-01', 1, '{}', true, 38, 0, 0, 114, 99, 'open')", [X[0].id]);
+  const soon = await handle(op, X[0], 'me', {}, Date.parse('2027-01-03T14:59:00Z'));
+  assert.equal(soon.phase, 'soon'); assert.equal(soon.draws.length, 0); assert.equal(soon.week, null, 'earlier scores dont count');
+  await assert.rejects(handle(op, X[0], 'start', { n: 1 }, T('2027-01-03')), /hasn/);
+  assert.equal((await handle(st, X[0], 'me', {}, Date.parse('2027-01-03T15:00:00Z'))).locked, true, 'no pass from the old weekly rule');
+  const before = (await handle(st, a, 'board', { span: 'week' }, ev)).rows;
+  const first = await handle(op, X[0], 'me', {}, Date.parse('2027-01-03T15:00:00Z')); assert.equal(first.phase, 'live'); assert.equal(first.draws.length, 1);
+  await play(a, 1, ev, op);
+  for (const u of X) await play(u, 1, ev, op);
+  await assert.rejects(handle(op, X[0], 'start', { n: 2 }, ev), /No such draw/);
+  assert.deepEqual((await handle(st, a, 'board', { span: 'week' }, ev)).rows, before, 'open seasons never touch the patrons table');
+  const table = (await handle(op, X[0], 'board', { span: 'week' }, ev)).rows; assert.equal(table.length, 6); assert.ok(table.every(r => r.played === 1));
+  const through = new Set(table.filter(r => r.name !== 'Ken').slice(0, 3).map(r => r.name));
+  for (const u of X) assert.equal((await handle(st, u, 'me', {}, Date.parse('2027-01-04T14:59:00Z'))).locked, true);
+  for (const u of X) {
+    const m = await handle(st, u, 'me', {}, Date.parse('2027-01-04T15:00:00Z'));
+    assert.equal(m.pass || null, through.has(u.name) ? 'guest' : null, 'exactly the top three non-patrons, from 3pm UK on Monday');
+    assert.equal((await handle(st, u, 'me', {}, T('2027-01-11'))).locked, true, 'until the end of that week');
+  }
+  const done = await handle(op, X[0], 'me', {}, T('2027-01-12')); assert.equal(done.phase, 'over'); assert.equal(done.through.length, 3); assert.notEqual(done.pass, 'guest');
+  await assert.rejects(handle(op, X[0], 'start', { n: 1 }, T('2027-01-05')), /finished/);
+  assert.equal((await handle(st, a, 'me', {}, T('2027-01-05'))).draws.length, 3, 'patrons still get three');
+  await assert.rejects(handle(st, X[1], 'forget', {}, ev), /played today/, 'playing the open game counts too');
 
   for (const role of ['anon', 'authenticated']) for (const q of ['select * from muhai_draws', 'select * from muhai_runs', `select muhai_forget('${a.id}')`, `select muhai_runs_for('${a.id}','2026-12-28')`, 'select * from muhai_settings', `select muhai_join('${a.id}','x')`]) {
     const k = await db.connect();
